@@ -46,11 +46,31 @@ export const DEFAULT_MODULARIZE: Record<string, ModularizeRule> = {
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.d.ts', '.json'];
 const CODE_EXTENSIONS = EXTENSIONS.filter(e => e !== '.d.ts' && e !== '.json');
 
-const EXTENSION_ALIAS = {
-  '.js': ['.js', '.ts', '.tsx', '.d.ts'],
+const EXTENSION_ALIAS: Record<string, string[]> = {
+  '.js': ['.js', '.ts', '.tsx', '.jsx', '.d.ts'],
   '.jsx': ['.jsx', '.tsx'],
   '.mjs': ['.mjs', '.mts', '.d.mts'],
   '.cjs': ['.cjs', '.cts', '.d.cts'],
+};
+
+/**
+ * `./util.js` with both `util.js` and `util.ts` beside each other: TypeScript and webpack's
+ * `extensionAlias` in Next.js take `util.ts`, esbuild takes `util.js`. Both count.
+ */
+const sourceSiblings = (specifier: string, file: string): string[] => {
+  const ext = extname(specifier);
+  if (!EXTENSION_ALIAS[ext] || extname(file) !== ext || isInNodeModules(file)) return [];
+  const stem = file.slice(0, -ext.length);
+  return EXTENSION_ALIAS[ext]
+    .filter(e => /^\.[cm]?tsx?$/.test(e))
+    .map(e => `${stem}${e}`)
+    .filter(c => {
+      try {
+        return statSync(c).isFile();
+      } catch {
+        return false;
+      }
+    });
 };
 
 export const isInNodeModules = (file: string) => file.includes(`${sep}node_modules${sep}`);
@@ -225,6 +245,7 @@ export class Resolver {
       const result = external ? resolver.sync(dirname(fromFile), specifier) : resolver.resolveFileSync(fromFile, specifier);
       if (result.path) found.add(result.path);
     }
+    if (!external) for (const file of [...found]) for (const sibling of sourceSiblings(specifier, file)) found.add(sibling);
     if (this.platforms.length > 0) for (const file of [...found]) for (const variant of this.platformVariants(file)) found.add(variant);
     const files = [...found];
     this.cache.set(cacheKey, files);

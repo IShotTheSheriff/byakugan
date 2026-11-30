@@ -408,6 +408,30 @@ export type T = number;
 
 The last row under-counts on purpose. See [limits](../limits.md).
 
+## `.js` specifiers for TypeScript files
+
+An import that spells `.js` reaches the TypeScript file that TypeScript would pick. When compiled output sits beside its source, bundlers disagree: tsc and webpack in Next.js take `both.ts`, esbuild takes `both.js`. Both count. `test/tsc.test.ts` compares this resolution with `tsc --traceResolution`.
+
+```ts
+// src/main.ts, with src/both.ts, src/both.js, src/both.jsx and src/view.jsx
+import { b } from './both.js';
+import { V } from './view.js';
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `src/both.ts`. Reason `source:src/both.ts#b` [resolution.test.ts:1303](../../test/resolution.test.ts#L1303) | Edit `src/both.jsx`, which `./both.js` never reaches while `both.js` exists [resolution.test.ts:1322](../../test/resolution.test.ts#L1322) |
+
+<details>
+<summary>2 more cases</summary>
+
+| Change | Result | Test |
+| --- | --- | --- |
+| Edit `src/both.js` | affected, reason `source:src/both.js#b` | [resolution.test.ts:1309](../../test/resolution.test.ts#L1309) |
+| Edit `src/view.jsx`, imported as `./view.js` | affected, reason `source:src/view.jsx#V`, no warnings | [resolution.test.ts:1315](../../test/resolution.test.ts#L1315) |
+
+</details>
+
 ## Imports byakugan cannot resolve
 
 An import byakugan cannot resolve could hide anything, so the app counts as affected on every run, even for a README edit and even against a manifest of the same graph. This mostly comes from an alias that only a bundler config defines, and moving the alias into tsconfig or jsconfig `paths` fixes it.

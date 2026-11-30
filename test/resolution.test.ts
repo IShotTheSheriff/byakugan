@@ -1284,3 +1284,45 @@ describe('a type-only import of a package that ships as @types alone', () => {
     assert.equal(warned(dir).length, 1);
   });
 });
+
+describe('a .js specifier with TypeScript source beside it, as tsc resolves it', () => {
+  const compiled = () =>
+    app(
+      {
+        'package.json': { name: 'web', type: 'module' },
+        'byakugan.json': { entry: ['src/main.ts'] },
+        'src/main.ts': "import { b } from './both.js';\nimport { V } from './view.js';\nexport const all = [b, V];\n",
+        'src/both.ts': "export const b = 'old';\n",
+        'src/both.js': "export const b = 'old';\n",
+        'src/both.jsx': "export const b = 'old';\n",
+        'src/view.jsx': "export const V = 'old';\n",
+      },
+      { repo: true }
+    );
+
+  test('an edit of the .ts source counts: tsc and webpack in Next.js take it for ./both.js', () => {
+    const dir = compiled();
+    edit(dir, 'src/both.ts', s => s.replace('old', 'new'));
+    assert.deepEqual(reasons(sinceMain(dir)), ['source:src/both.ts#b']);
+  });
+
+  test('an edit of the .js file still counts: esbuild takes it', () => {
+    const dir = compiled();
+    edit(dir, 'src/both.js', s => s.replace('old', 'new'));
+    assert.deepEqual(reasons(sinceMain(dir)), ['source:src/both.js#b']);
+  });
+
+  test('./view.js reaches view.jsx when no view.js exists', () => {
+    const dir = compiled();
+    assert.deepEqual(analyze({ cwd: dir }).warnings.filter(w => w.includes('cannot resolve')), []);
+    edit(dir, 'src/view.jsx', s => s.replace('old', 'new'));
+    assert.deepEqual(reasons(sinceMain(dir)), ['source:src/view.jsx#V']);
+  });
+
+  test('a .jsx file beside an existing both.js stays out', () => {
+    const dir = compiled();
+    edit(dir, 'src/both.jsx', s => s.replace('old', 'new'));
+    const result = sinceMain(dir);
+    assert.equal(result.affected, false, explain(dir, result));
+  });
+});
