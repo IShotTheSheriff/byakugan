@@ -614,6 +614,30 @@ const firstFrom = (items: Array<{ start: number }>, pos: number) => {
 /** Keys that hold where code sits or how it was spelled, not what it does. */
 const SPELLING_KEYS = new Set(['start', 'end', 'range', 'loc']);
 const PARENS = new Set(['ParenthesizedExpression', 'TSParenthesizedType']);
+/** Nodes whose `key` names a property unless `computed`: `a`, `'a'` and `1` there are names, not values. */
+const NAMED_BY_KEY = new Set([
+  'Property',
+  'PropertyDefinition',
+  'MethodDefinition',
+  'AccessorProperty',
+  'TSAbstractPropertyDefinition',
+  'TSAbstractMethodDefinition',
+  'TSAbstractAccessorProperty',
+  'TSPropertySignature',
+  'TSMethodSignature',
+]);
+
+/**
+ * The property name a non-computed key spells, or undefined when `value` is not such a key. `{ a: 1 }`,
+ * `{ 'a': 1 }` and `{ "a": 1 }` define the same property, as do `{ 1: 1 }` and `{ '1': 1 }`, and a
+ * formatter's `quoteProps` switches between them.
+ */
+const propertyName = (holder: unknown, key: string, value: N): string | undefined => {
+  if (!isNode(holder) || holder.computed === true) return;
+  if (!(key === 'key' && NAMED_BY_KEY.has(holder.type)) && !(key === 'id' && holder.type === 'TSEnumMember')) return;
+  if (value.type === 'Identifier') return value.name as string;
+  if (value.type === 'Literal' && ['string', 'number', 'bigint'].includes(typeof value.value)) return String(value.value);
+};
 
 /**
  * Fragment text from the syntax tree, so a formatter run changes nothing: positions, quote
@@ -672,6 +696,8 @@ const canonicalText = (source: string, significant: Comment[]) => {
       while (PARENS.has(current.type) && isNode(current.expression ?? current.typeAnnotation)) current = (current.expression ?? current.typeAnnotation) as N;
       const notes = (at.get(value.start) ?? []).concat(current === value ? [] : (at.get(current.start) ?? [])).filter(c => !used.has(c));
       for (const c of notes) used.add(c);
+      const name = propertyName(holder, key, current);
+      if (name !== undefined) current = { type: 'PropertyName', name } as unknown as N;
       const out: Record<string, unknown> = notes.length > 0 ? { comments: notes.map(c => source.slice(c.start, c.end)), ...current } : current;
       if (current.type === 'JSXElement' || current.type === 'JSXFragment') return { ...out, children: children(nodes(current.children)) };
       return out;
@@ -695,9 +721,11 @@ const canonicalText = (source: string, significant: Comment[]) => {
         continue;
       }
       if (Array.isArray(value)) {
+        // An empty statement in a statement list does nothing. Prettier writes `;(a || b).c()` without semicolons.
+        const list = value.some(v => isNode(v) && v.type === 'EmptyStatement') ? value.filter(v => !(isNode(v) && v.type === 'EmptyStatement')) : value;
         stack.push(']');
-        for (let i = value.length - 1; i >= 0; i--) {
-          const element = prepare(value, String(i), value[i]);
+        for (let i = list.length - 1; i >= 0; i--) {
+          const element = prepare(list, String(i), list[i]);
           stack.push({ value: element === undefined ? null : element });
           if (i > 0) stack.push(',');
         }
