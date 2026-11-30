@@ -376,7 +376,8 @@ export class UsageGraph {
   /**
    * Graph node -> every node that reached it. `entriesReaching` walks it backwards. It also holds
    * one `context` id per computed `import()` pattern, between every importer and the files the
-   * pattern matches, which no other map knows.
+   * pattern matches, which no other map knows, and every node that asked for a missing ref
+   * (`missingRefs`), so git mode's `wants` leads back to all of them.
    */
   readonly reachedFrom = new Map<string, Set<string>>();
   /** Live fragment key -> every node that made it live. */
@@ -413,7 +414,7 @@ export class UsageGraph {
   unresolvedInPackages = 0;
 
   private modules = new Map<string, ModuleInfo>();
-  /** Binding node ids a live usage asks for but the module does not declare -> the node that asked. */
+  /** Node ids a live usage asks for that the walk never entered -> the node that asked. `chain` steps through it. */
   private missingRefs = new Map<string, string>();
   private keys = new Map<string, string>();
   private queue: string[] = [];
@@ -421,7 +422,7 @@ export class UsageGraph {
   private effectCache = new Map<string, boolean>();
   private collisions = new Map<string, Map<string, string>>();
   private seenWarnings = new Set<string>();
-  private nodeByFile?: Map<string, string>;
+  private nodesByFile?: Map<string, string[]>;
 
   private cache?: ModuleCache;
   private cachePrefix: string;
@@ -843,9 +844,10 @@ export class UsageGraph {
     const out: string[] = [];
     let current: string | null | undefined = id;
     // `parents` is a tree (a node gets one parent, once), so the walk ends; the bound is a backstop.
-    while (current && out.length <= this.parents.size) {
+    // A missing ref is never in `parents`: it steps to the node that asked for it.
+    while (current && out.length <= this.parents.size + 1) {
       out.push(current);
-      current = this.parents.get(current);
+      current = this.parents.has(current) ? this.parents.get(current) : this.missingRefs.get(current);
     }
     return out.reverse();
   }
@@ -913,6 +915,15 @@ export class UsageGraph {
     const from = this.reachedFrom.get(id);
     if (from) from.add(via);
     else this.reachedFrom.set(id, new Set([via]));
+  }
+
+  /**
+   * A node `via` asks for without entering it. Every asker joins `reachedFrom`, also when the walk
+   * entered the node from elsewhere: `--each` must find each test that a removed export reaches.
+   */
+  private missingRef(id: string, via: string) {
+    this.addVia(id, via);
+    if (!this.parents.has(id) && !this.missingRefs.has(id)) this.missingRefs.set(id, via);
   }
 
   private enqueue(id: string, via: string | null) {
@@ -1319,7 +1330,7 @@ export class UsageGraph {
     const binding = typeOnly ? 'Y' : 'D';
     for (const ref of usage.refs) {
       if (module.decls.has(ref) || module.imports.has(ref)) this.enqueue(nodeId(binding, file, ref), via);
-      else this.missingRefs.set(nodeId(binding, file, ref), via);
+      else this.missingRef(nodeId(binding, file, ref), via);
     }
     for (const [object, members] of usage.members) {
       if (usage.refs.has(object)) continue;
@@ -1329,7 +1340,7 @@ export class UsageGraph {
         this.markLive(file, `import:${object}`, imported.text, via);
         for (const member of members) this.useImport(file, imported.source, member, imported.type || typeOnly, via);
       } else if (imported || module.decls.has(object)) this.enqueue(nodeId(binding, file, object), via);
-      else this.missingRefs.set(nodeId(binding, file, object), via);
+      else this.missingRef(nodeId(binding, file, object), via);
     }
     for (const specifier of usage.dynamic) this.useImport(file, specifier, '*', typeOnly, via);
     for (const specifier of usage.types) this.useImport(file, specifier, '*', true, via);
@@ -1438,38 +1449,41 @@ export class UsageGraph {
     return this.effectCache.get(file) ?? false;
   }
 
-  /** Some graph node for `file`, if the walk reached it. */
-  private anyNode(file: string): string | undefined {
-    if (!this.nodeByFile) {
-      this.nodeByFile = new Map();
+  /** Every graph node of `file` the walk reached. */
+  private nodesOf(file: string): string[] {
+    if (!this.nodesByFile) {
+      this.nodesByFile = new Map();
       for (const key of this.parents.keys()) {
         const owner = key.split(SEP)[1];
-        if (!this.nodeByFile.has(owner)) this.nodeByFile.set(owner, key);
+        const list = this.nodesByFile.get(owner);
+        if (list) list.push(key);
+        else this.nodesByFile.set(owner, [key]);
       }
     }
-    return this.nodeByFile.get(file);
+    return this.nodesByFile.get(file) ?? [];
   }
 
   /**
-   * The graph node that would make fragment `id` of `file` live if the file still had it, or had
-   * it in its base form. Git mode asks this for fragments that changed but are not live: a removed
-   * bare import matters when the file still runs, a removed declaration when live code still names
-   * it, a declaration that lost its `export` when something asks for that export. `base` is the
-   * file's base-side module, which knows what the declaration used to export.
+   * The graph nodes that would make fragment `id` of `file` live if the file still had it, or had
+   * it in its base form, the one for the chain first. Git mode asks this for fragments that changed
+   * but are not live: a removed bare import matters when the file still runs, a removed declaration
+   * when live code still names it, a declaration that lost its `export` when something asks for
+   * that export. `base` is the file's base-side module, which knows what the declaration used to
+   * export. `--each` starts from every node, so each must be listed, not only the first.
    */
-  wants(file: string, id: string, base?: ModuleInfo): string | undefined {
+  wants(file: string, id: string, base?: ModuleInfo): string[] {
     const node = (kind: NodeKind, name?: string) => {
       const key = nodeId(kind, file, name);
-      return this.parents.has(key) ? key : this.missingRefs.get(key);
+      return this.parents.has(key) || this.missingRefs.has(key) ? [key] : [];
     };
     // `export *` passes on every name but `default`.
-    const starred = (name: string) => (name === 'default' ? undefined : (node('S', STAR_EXPORTS) ?? node('T', STAR_EXPORTS)));
-    const exported = (name: string) => node('S', name) ?? node('T', name) ?? node('S', '*') ?? node('T', '*') ?? starred(name);
-    if (id === '<module>') return this.isEvaluated(file) ? nodeId('M', file) : undefined;
+    const starred = (name: string) => (name === 'default' ? [] : [...node('S', STAR_EXPORTS), ...node('T', STAR_EXPORTS)]);
+    const exported = (name: string) => [...node('S', name), ...node('T', name), ...node('S', '*'), ...node('T', '*'), ...starred(name)];
+    if (id === '<module>') return this.isEvaluated(file) ? [nodeId('M', file)] : [];
     if (id.startsWith('export:')) return exported(id.slice('export:'.length));
-    if (id === '' || id === '<types>') return this.files.has(file) ? this.anyNode(file) : undefined;
+    if (id === '' || id === '<types>') return this.files.has(file) ? this.nodesOf(file) : [];
     if (id.startsWith('export*:')) {
-      if (!this.files.has(file)) return undefined;
+      if (!this.files.has(file)) return [];
       // A changed or removed `export *` counts whenever the file is reached. A new one changes
       // nothing unless its module exports a name something takes from this file: that name now
       // resolves there or becomes ambiguous. Its side effects count in `<imports>`, and a
@@ -1478,24 +1492,27 @@ export class UsageGraph {
       const head = this.load(file);
       const added = base?.kind === 'esm' && head.kind === 'esm' && !base.stars.some(s => s.source === source);
       const used = this.files.get(file)?.used ?? new Set<string>();
-      if (!added || used.has('*')) return this.anyNode(file);
+      if (!added || used.has('*')) return this.nodesOf(file);
+      const out: string[] = [];
       for (const target of this.resolver.resolve(source, file)) {
-        if (this.load(target).kind !== 'esm') return this.anyNode(file);
-        for (const name of this.exportNames(target)) if (used.has(name)) return exported(name) ?? this.anyNode(file);
+        if (this.load(target).kind !== 'esm') return this.nodesOf(file);
+        for (const name of this.exportNames(target)) {
+          if (!used.has(name)) continue;
+          const hit = exported(name);
+          out.push(...(hit.length > 0 ? hit : this.nodesOf(file)));
+        }
       }
-      return undefined;
+      return [...new Set(out)];
     }
     if (id.startsWith('import:')) {
       const name = id.slice('import:'.length);
-      return node('D', name) ?? node('Y', name);
+      return [...node('D', name), ...node('Y', name)];
     }
-    const direct = node('D', id) ?? node('Y', id);
-    if (direct || base?.kind !== 'esm') return direct;
-    for (const [name, entry] of base.exports) {
-      if (entry.local !== id || entry.source !== undefined) continue;
-      const hit = exported(name);
-      if (hit) return hit;
+    const out = [...node('D', id), ...node('Y', id)];
+    if (base?.kind === 'esm') {
+      for (const [name, entry] of base.exports) if (entry.local === id && entry.source === undefined) out.push(...exported(name));
     }
+    return [...new Set(out)];
   }
 
   /** Every name `file` exports, following `export *`. Iterative, for barrels chained thousands deep. */
@@ -1546,7 +1563,7 @@ export class UsageGraph {
           if (seen.has(target)) continue;
           seen.add(target);
           const id = nodeId(typeOnly || star.type ? 'T' : 'S', target, name);
-          if (!this.parents.has(id) && !this.missingRefs.has(id)) this.missingRefs.set(id, via);
+          this.missingRef(id, via);
           queue.push(target);
         }
       }

@@ -62,7 +62,10 @@ docs/limits.md its limits; read both first.
   `reachedFrom` back from each reason to the roots. Against a manifest it
   compares `eachFingerprints` instead, one hash per matched file over the
   fragments that file reaches, since a fragment that left the graph gives the
-  walk nowhere to start.
+  walk nowhere to start. A fragment that is not live starts from every node in
+  `reason.wantedBy`, not only the end of its chain. Git mode's `entryReasons`
+  (a dropped import of a module that still runs through another import) leave
+  the app unaffected and feed only `--each`.
 - `src/compare.ts`: `byakugan compare`, two build outputs without per-build
   noise.
 - `src/affected.ts`: git mode (fragments of base vs working tree, lockfile diff,
@@ -156,6 +159,14 @@ not trust byakugan's own model, so a new hole shows up there first. Run more see
 `BYAKUGAN_SEEDS=1-2000 node --test test/differential.test.ts` after a change to
 git mode, and add a new import form to `FILES` in `test/seeded.ts` when the
 graph learns one.
+
+`test/each.test.ts` does the same for `--each`: after seeded edits to a project
+with eleven test files, it builds one project per matched file (that file plus
+the config and runner entries `eachProject` keeps) and fails when that analysis
+calls the file affected, in git mode or by its fingerprint, and `--each` does
+not list it. It counts files `--each` lists that the single-file analysis
+calls unaffected. Run it with `BYAKUGAN_SEEDS=1-1000` after a change to
+`src/select.ts`.
 
 `test/format.test.ts` takes the same project and edits, formats every `.ts`
 and `.tsx` file with Prettier under options the seed picks, and fails when the

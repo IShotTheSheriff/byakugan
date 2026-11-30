@@ -334,3 +334,45 @@ describe('affected --each with one import() pattern in several tests', () => {
     assert.deepEqual(moved, ['src/a/x.test.ts', 'src/b/y.test.ts', 'src/c/z.test.ts']);
   });
 });
+
+describe('affected --each when a change reaches tests by different routes', () => {
+  const shared = {
+    'package.json': { name: 'app', private: true, type: 'module' },
+    'vitest.config.ts': "export default { test: { environment: 'node' } };\n",
+    'src/rate.ts': 'export const rate = 2;\nexport const oldRate = 3;\n',
+    'src/price.ts': "import { rate } from './rate';\nexport const price = () => rate;\n",
+    'src/utils.ts': "export * from './rate';\nexport { Badge as default } from './label';\n",
+    'src/label.ts': "console.log('label runs');\nexport const Badge = 1;\n",
+    'src/price.test.ts': "import { price } from './price';\nconsole.log(price());\n",
+    'src/rate.test.ts': "import { rate } from './utils';\nconsole.log(rate);\n",
+    'src/old.test.ts': "import * as u from './utils';\nconsole.log(u.oldRate);\n",
+    'src/whole.test.ts': "import * as u from './utils';\nconsole.log(u);\n",
+    'src/label.test.ts': "import { Badge } from './label';\nconsole.log(Badge);\n",
+    'src/entry.test.ts': "import { oldRate } from './rate';\nexport const load = () => oldRate;\nconsole.log(oldRate);\n",
+    'src/uses-entry.test.ts': "import { load } from './entry.test';\nconsole.log(load);\n",
+  };
+  const reached = (edits: Record<string, string>) => {
+    const dir = app(shared, { repo: true });
+    for (const [path, content] of Object.entries(edits)) write(dir, path, content);
+    const patterns = ['src/**/*.test.ts'];
+    const selection = eachProject(loadProject({ cwd: dir }), patterns);
+    const graph = new UsageGraph(selection.project).build();
+    const result = affectedSinceCommit(graph, 'main');
+    return entriesReaching(graph, [...result.reasons, ...(result.entryReasons ?? [])], selection.each, patterns);
+  };
+
+  test('an export that loses its keyword reaches every test that asked for it, by any route, not a test that takes another name', () => {
+    const result = reached({ 'src/rate.ts': 'const rate = 2;\nexport const oldRate = 3;\n' });
+    assert.deepEqual(result, { all: false, files: ['src/price.test.ts', 'src/rate.test.ts', 'src/whole.test.ts'] });
+  });
+
+  test('an export removed from a test file reaches that file and the test that imports it', () => {
+    const result = reached({ 'src/entry.test.ts': "import { oldRate } from './rate';\nconst load = () => oldRate;\nconsole.log(oldRate);\n" });
+    assert.deepEqual(result, { all: false, files: ['src/entry.test.ts', 'src/uses-entry.test.ts'] });
+  });
+
+  test('a dropped re-export of a module that runs code reaches the tests that loaded it only through it, not one that imports it directly', () => {
+    const result = reached({ 'src/utils.ts': "export * from './rate';\n" });
+    assert.deepEqual(result, { all: false, files: ['src/old.test.ts', 'src/rate.test.ts', 'src/whole.test.ts'] });
+  });
+});

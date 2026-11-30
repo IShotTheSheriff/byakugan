@@ -64,11 +64,10 @@ export const rng = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export const SOURCES = Object.keys(FILES).filter(f => /^(src|alt)\//.test(f));
-export const CODE = SOURCES.filter(f => /\.tsx?$/.test(f));
-
-/** One random edit. Returns a description, or undefined when it did nothing. */
-export const mutate = (dir: string, random: () => number): string | undefined => {
+/** One random edit to a file of `files` under src/ or alt/. Returns a description, or undefined when it did nothing. */
+export const mutate = (dir: string, random: () => number, files: Record<string, string | object> = FILES): string | undefined => {
+  const SOURCES = Object.keys(files).filter(f => /^(src|alt)\//.test(f));
+  const CODE = SOURCES.filter(f => /\.tsx?$/.test(f));
   const pick = <T,>(list: T[]): T => list[Math.floor(random() * list.length)];
   const present = (list: string[]) => list.filter(f => existsSync(join(dir, f)));
   const code = present(CODE);

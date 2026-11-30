@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="893 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="896 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="893 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="896 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,11 +79,11 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">893 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">896 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">893 cases</output>
+        <output id="count" for="q">896 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
@@ -91,7 +91,7 @@
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
 <a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">108 cases</span></a>
-<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">59 cases</span></a>
+<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">62 cases</span></a>
       </nav>
       <div class="panel reading">
         <span class="eyebrow">Reading a row</span>
@@ -2520,7 +2520,7 @@ apps/docs/src/index.ts         app that uses nothing from @acme/ui</pre>
 </section>
 <section class="section area-section" id="git-mode">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">59 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
+<div class="section-head"><span class="eyebrow">62 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
 <div class="prose intro">
 <p>How <code>byakugan affected</code> picks the base side, how a saved manifest replaces it, which files <code>--each</code> selects, and what <code>byakugan compare</code> ignores between two builds.</p>
 </div>
@@ -2654,6 +2654,18 @@ export const load = (l: string) =&gt; import(`../locales/${l}.json`);
 <tr><td>Edit <code>src/other/data.json</code>, which the pattern does not match</td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L322">select.test.ts:322</a></td></tr>
 <tr><td>Edit <code>src/locales/en.json</code>, against a manifest</td><td>the fingerprints of <code>x</code>, <code>y</code> and <code>z</code> move, <code>plain</code> stays the same</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L326">select.test.ts:326</a></td></tr>
 </tbody></table></div>
+<p>A change can reach test files by different routes. Each test that would be affected on its own is selected, not only the one on the first route found.</p>
+<pre class="code">// src/utils.ts
+export * from './rate';
+export { Badge as default } from './label'; // label.ts logs when it loads
+// price.test.ts uses rate through price.ts, rate.test.ts imports { rate } from './utils',
+// old.test.ts uses u.oldRate and whole.test.ts the whole namespace of './utils',
+// label.test.ts imports { Badge } from './label', uses-entry.test.ts imports { load } from './entry.test'</pre>
+<div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td><code>export const rate</code> in <code>rate.ts</code> loses <code>export</code></td><td>selects <code>price.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>old.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L364">select.test.ts:364</a></td></tr>
+<tr><td><code>export const load</code> in <code>entry.test.ts</code> loses <code>export</code></td><td>selects <code>entry.test.ts</code> and <code>uses-entry.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L369">select.test.ts:369</a></td></tr>
+<tr><td><code>utils.ts</code> drops the re-export of <code>label.ts</code>, which still loads through <code>label.test.ts</code></td><td>selects <code>old.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>label.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L374">select.test.ts:374</a></td></tr>
+</tbody></table></div>
 </article>
 <article class="panel topic">
 <h3 id="git-mode-byakugan-compare"><a href="#git-mode-byakugan-compare">byakugan compare</a></h3>
@@ -2741,7 +2753,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 893 cases' : '893 cases';
+    count.textContent = terms.length ? shown + ' of 896 cases' : '896 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();
