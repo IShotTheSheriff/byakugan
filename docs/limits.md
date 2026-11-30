@@ -100,6 +100,9 @@ These can miss a change:
   is the boundary for paths in code, globs and symlinks. In a source tarball
   the workspace root takes its place, so a file in `../shared` that a clone
   would hash is skipped with a warning.
+- **tsconfig `moduleSuffixes` is not read.** In a React Native app every
+  platform variant counts anyway. Elsewhere `./Button` resolves to
+  `Button.tsx`, as bundlers do, while tsc may pick `Button.ios.tsx`.
 - **Workspace packages that export `dist/`** hide source changes from git mode.
   byakugan prints a warning and suggests a `source` condition.
 
