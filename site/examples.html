@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="879 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="896 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="879 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="896 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,15 +79,15 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">879 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">896 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">879 cases</output>
+        <output id="count" for="q">896 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
-<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">262 cases</span></a>
-<a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">181 cases</span></a>
+<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
+<a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">185 cases</span></a>
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
 <a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">108 cases</span></a>
@@ -103,7 +103,7 @@
 
 <section class="section area-section" id="code">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">262 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
+<div class="section-head"><span class="eyebrow">275 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
 <div class="prose intro">
 <p>Edits inside project source files. Most rows commit a small app with <code>src/main.ts</code> as the entry, edit the working tree and run git mode against <code>main</code>.</p>
 </div>
@@ -679,7 +679,7 @@ export function add(a: number, b: number) {
 <tr><td>A line break after <code>return</code>, as in <code>return\n a + b</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L246">parse.test.ts:246</a></td><td>Split a call over several lines with a trailing comma <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L230">parse.test.ts:230</a></td></tr>
 </tbody></table></div>
 <details class="more">
-<summary>57 more cases</summary>
+<summary>70 more cases</summary>
 <p>Each row compares the fragment hashes of one <code>.tsx</code> file before and after the edit, unless the row names another file type.</p>
 <p>Does not count:</p>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
@@ -709,6 +709,14 @@ export function add(a: number, b: number) {
 <tr><td><code>x =&gt; x</code> to <code>(x) =&gt; x</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L236">parse.test.ts:236</a></td></tr>
 <tr><td><code>1000</code> to <code>1_000</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L237">parse.test.ts:237</a></td></tr>
 <tr><td>Split a JSX tag's attributes over several lines</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L238">parse.test.ts:238</a></td></tr>
+<tr><td><code>{ 'a': 1 }</code> to <code>{ a: 1 }</code>, as Prettier's <code>quoteProps</code> does</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L293">parse.test.ts:293</a></td></tr>
+<tr><td><code>{ 1: 'x' }</code> to <code>{ '1': 'x' }</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L294">parse.test.ts:294</a></td></tr>
+<tr><td>Quote a class member name, <code>'m'() {}</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L295">parse.test.ts:295</a></td></tr>
+<tr><td>Quote an interface member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L296">parse.test.ts:296</a></td></tr>
+<tr><td>Quote an enum member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L297">parse.test.ts:297</a></td></tr>
+<tr><td>Quote a key in a destructuring pattern</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L298">parse.test.ts:298</a></td></tr>
+<tr><td>Prettier's leading <code>;</code> before <code>(a || b).c()</code> without semicolons</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L299">parse.test.ts:299</a></td></tr>
+<tr><td>A leading <code>;</code> in a file without imports or exports</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L300">parse.test.ts:300</a></td></tr>
 </tbody></table></div>
 <p>Counts:</p>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
@@ -743,6 +751,11 @@ export function add(a: number, b: number) {
 <tr><td><code>1e999</code>, which is <code>Infinity</code>, to <code>null</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L274">parse.test.ts:274</a></td></tr>
 <tr><td><code>1n</code>, a bigint, to <code>1</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L275">parse.test.ts:275</a></td></tr>
 <tr><td>Add a comment inside a function in a file under <code>node_modules</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L281">parse.test.ts:281</a></td></tr>
+<tr><td><code>{ [a]: 1 }</code> to <code>{ 'a': 1 }</code>, a computed key</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L307">parse.test.ts:307</a></td></tr>
+<tr><td><code>{ 'a-b': 1 }</code> to <code>{ ab: 1 }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L308">parse.test.ts:308</a></td></tr>
+<tr><td><code>{ 1: 'x' }</code> to <code>{ '01': 'x' }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L309">parse.test.ts:309</a></td></tr>
+<tr><td><code>{ __proto__: p }</code> to <code>{ ['__proto__']: p }</code>, which sets an own property</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L310">parse.test.ts:310</a></td></tr>
+<tr><td><code>if (a) g();</code> to <code>if (a); g();</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L311">parse.test.ts:311</a></td></tr>
 </tbody></table></div>
 </details>
 <p>A build that keeps comments or layout still emits different files after the unaffected edits. See <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/limits.md">limits</a>, &quot;Comments and formatting in build output&quot;.</p>
@@ -751,7 +764,7 @@ export function add(a: number, b: number) {
 </section>
 <section class="section area-section" id="packages">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">181 cases</span><h2 class="display">Packages and <em>lockfiles.</em></h2></div>
+<div class="section-head"><span class="eyebrow">185 cases</span><h2 class="display">Packages and <em>lockfiles.</em></h2></div>
 <div class="prose intro">
 <p>Cases for code outside the project's own files, such as npm packages, lockfiles, patches and workspace packages, and for how byakugan resolves an import to a file.</p>
 </div>
@@ -1044,6 +1057,23 @@ export type T = number;</pre>
 <tr><td><code>tsconfig.json</code> extends a file outside the repo with the same setting</td><td><code>src/side.ts#&lt;module&gt;</code> not live</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/security.test.ts#L1562">security.test.ts:1562</a></td></tr>
 </tbody></table></div>
 <p>The last row under-counts on purpose. See <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/limits.md">limits</a>.</p>
+</article>
+<article class="panel topic">
+<h3 id="packages-js-specifiers-for-typescript-files"><a href="#packages-js-specifiers-for-typescript-files"><code>.js</code> specifiers for TypeScript files</a></h3>
+<p>An import that spells <code>.js</code> reaches the TypeScript file that TypeScript would pick. When compiled output sits beside its source, bundlers disagree: tsc and webpack in Next.js take <code>both.ts</code>, esbuild takes <code>both.js</code>. Both count. <code>test/tsc.test.ts</code> compares this resolution with <code>tsc --traceResolution</code>.</p>
+<pre class="code">// src/main.ts, with src/both.ts, src/both.js, src/both.jsx and src/view.jsx
+import { b } from './both.js';
+import { V } from './view.js';</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>src/both.ts</code>. Reason <code>source:src/both.ts#b</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L1303">resolution.test.ts:1303</a></td><td>Edit <code>src/both.jsx</code>, which <code>./both.js</code> never reaches while <code>both.js</code> exists <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L1322">resolution.test.ts:1322</a></td></tr>
+</tbody></table></div>
+<details class="more">
+<summary>2 more cases</summary>
+<div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td>Edit <code>src/both.js</code></td><td class="yes">affected, reason <code>source:src/both.js#b</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L1309">resolution.test.ts:1309</a></td></tr>
+<tr><td>Edit <code>src/view.jsx</code>, imported as <code>./view.js</code></td><td class="yes">affected, reason <code>source:src/view.jsx#V</code>, no warnings</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L1315">resolution.test.ts:1315</a></td></tr>
+</tbody></table></div>
+</details>
 </article>
 <article class="panel topic">
 <h3 id="packages-imports-byakugan-cannot-resolve"><a href="#packages-imports-byakugan-cannot-resolve">Imports byakugan cannot resolve</a></h3>
@@ -2723,7 +2753,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 879 cases' : '879 cases';
+    count.textContent = terms.length ? shown + ' of 896 cases' : '896 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

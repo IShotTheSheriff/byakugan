@@ -4,7 +4,8 @@ import { affectedSinceCommit, createManifest, type AffectedReason } from '../src
 import { UsageGraph } from '../src/graph.ts';
 import { loadProject } from '../src/project.ts';
 import { eachFingerprints, eachProject, eachSinceManifest, entriesReaching } from '../src/select.ts';
-import { app, FILES, git, mutate, rng } from './helpers.ts';
+import { app, git } from './helpers.ts';
+import { FILES, mutate, rng } from './seeded.ts';
 
 /**
  * `--each` answers for many test files from one graph. The oracle answers for one file at a time:

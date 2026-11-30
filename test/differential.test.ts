@@ -3,7 +3,8 @@ import { describe, test } from 'node:test';
 import { createContext, Script } from 'node:vm';
 import { buildSync } from 'esbuild';
 import { affected, analyze } from '../src/index.ts';
-import { app, FILES, git, mutate, rng } from './helpers.ts';
+import { app, git } from './helpers.ts';
+import { FILES, mutate, rng } from './seeded.ts';
 
 /**
  * Git mode works out the base side from a diff, with one special case per kind of change. The
@@ -13,6 +14,7 @@ import { app, FILES, git, mutate, rng } from './helpers.ts';
  * move the fingerprint and be affected, which checks the fingerprint itself against the runtime.
  * A failure prints its seed; rerun one with BYAKUGAN_SEEDS=330-330.
  */
+
 /**
  * What the app does when it runs: esbuild bundles src/main.ts and node:vm runs it, recording what
  * it logs, the globals it sets and the kind of error it throws. Functions show as `[function]`,

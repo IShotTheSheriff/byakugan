@@ -157,8 +157,8 @@ with esbuild and runs it in `node:vm`, and fails when what the app logs, sets
 or throws changes while the fingerprint or git mode misses it. That check does
 not trust byakugan's own model, so a new hole shows up there first. Run more seeds with
 `BYAKUGAN_SEEDS=1-2000 node --test test/differential.test.ts` after a change to
-git mode, and add a new import form to its `FILES` when the graph learns one.
-`FILES`, `rng` and `mutate` live in `test/helpers.ts`.
+git mode, and add a new import form to `FILES` in `test/seeded.ts` when the
+graph learns one.
 
 `test/each.test.ts` does the same for `--each`: after seeded edits to a project
 with eleven test files, it builds one project per matched file (that file plus
@@ -167,3 +167,15 @@ calls the file affected, in git mode or by its fingerprint, and `--each` does
 not list it. It counts files `--each` lists that the single-file analysis
 calls unaffected. Run it with `BYAKUGAN_SEEDS=1-1000` after a change to
 `src/select.ts`.
+
+`test/format.test.ts` takes the same project and edits, formats every `.ts`
+and `.tsx` file with Prettier under options the seed picks, and fails when the
+fingerprint moves or git mode says affected. Its header lists what it leaves
+out on purpose. Run more seeds with `BYAKUGAN_SEEDS=1-1000` after a change to
+`canonicalText`.
+
+`test/tsc.test.ts` compares the resolver with `tsc --traceResolution` (one tsc
+run per project) and fails when byakugan misses the file tsc picks, or its
+runtime counterpart for a `.d.ts`. The rules are at the top of the file. Run
+more random layouts with `BYAKUGAN_TSC_SEEDS=1-1000` after a change to
+src/resolve.ts, and add a case there when the resolver learns a new form.
