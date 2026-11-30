@@ -373,7 +373,11 @@ export class UsageGraph {
   readonly live = new Map<string, LiveFragment>();
   /** Graph node -> the node that reached it first (BFS, so chains are shortest). */
   readonly parents = new Map<string, string | null>();
-  /** Graph node -> every node that reached it. `entriesReaching` walks it backwards. */
+  /**
+   * Graph node -> every node that reached it. `entriesReaching` walks it backwards. It also holds
+   * one `context` id per computed `import()` pattern, between every importer and the files the
+   * pattern matches, which no other map knows.
+   */
   readonly reachedFrom = new Map<string, Set<string>>();
   /** Live fragment key -> every node that made it live. */
   readonly fragmentVias = new Map<string, Set<string>>();
@@ -905,12 +909,14 @@ export class UsageGraph {
     );
   }
 
+  private addVia(id: string, via: string) {
+    const from = this.reachedFrom.get(id);
+    if (from) from.add(via);
+    else this.reachedFrom.set(id, new Set([via]));
+  }
+
   private enqueue(id: string, via: string | null) {
-    if (via !== null) {
-      const from = this.reachedFrom.get(id);
-      if (from) from.add(via);
-      else this.reachedFrom.set(id, new Set([via]));
-    }
+    if (via !== null) this.addVia(id, via);
     if (this.parents.has(id)) return;
     const { file } = parseNodeId(id);
     if (!this.inside(file)) {
@@ -1192,7 +1198,10 @@ export class UsageGraph {
     }
     // 2,000 siblings that each import() the others match the same files, so only the first
     // importer crawls and records edges. The second one adds the first, which skipped itself.
+    // Every importer reaches the matched files through one context id, which `--each` walks.
     const key = posix(resolve(dirname(from), pattern));
+    const context = `context${SEP}${key}`;
+    this.addVia(context, via);
     const seen = this.contextsSeen.get(key);
     if (seen) {
       if (!seen.done && seen.first !== from) {
@@ -1205,7 +1214,9 @@ export class UsageGraph {
     this.contextsSeen.set(key, { first: from, done: false, matches });
     this.patterns.contexts.push(matches);
     for (const file of filesUnder(dir, this.project.repo)) {
-      if (file !== from && matches(posix(file))) this.useFile(from, file, via);
+      if (!matches(posix(file))) continue;
+      this.addVia(nodeId('S', file, '*'), context);
+      if (file !== from) this.useFile(from, file, via);
     }
   }
 

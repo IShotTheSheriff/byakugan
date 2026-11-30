@@ -1345,3 +1345,50 @@ describe('TypeScript syntax that runs', () => {
     });
   });
 });
+
+describe('calls in member assignments of a module that runs', () => {
+  const ui = "import { track } from './track';\nfunction Modal() { return null; }\nconst config: Record<string, unknown> = {};\nexport const Used = 1;\n";
+  const files = {
+    'src/main.ts': "import { Used } from './ui';\nconsole.log(Used);\n",
+    'src/track.ts': "export const track = (n: string) => { (globalThis as any).seen = n; return 1; };\n",
+  };
+  const withLine = (line: string) => ({ ...files, 'src/ui.ts': `${ui}${line}\n` });
+  const swap = (before: Record<string, string>) => ({ 'src/ui.ts': before['src/ui.ts'].replace("track('a')", "track('b')") });
+
+  test('a call on the right of one on a function nothing uses counts', () => {
+    const before = withLine("Modal.tracked = track('a');");
+    const { result, keys, moved } = compare(before, swap(before));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+    assert.deepEqual(keys, ['src/ui.ts#Modal']);
+  });
+
+  test('a call on the right of one on a fresh object nothing uses counts', () => {
+    const before = withLine("config.tracked = track('a');");
+    const { result, keys, moved } = compare(before, swap(before));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+    assert.deepEqual(keys, ['src/ui.ts#config']);
+  });
+
+  test('a call in a computed key of one on a fresh object nothing uses counts', () => {
+    const before = withLine("config[track('a')] = 1;");
+    const { result, moved } = compare(before, swap(before));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+  });
+
+  test('editing the function such a call runs counts', () => {
+    const before = withLine("config.tracked = track('a');");
+    const { result, moved } = compare(before, { 'src/track.ts': files['src/track.ts'].replace('seen = n', 'seen = n + 1') });
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+  });
+
+  test('a literal on the right of one on a fresh object nothing uses still does not count', () => {
+    const before = withLine("config.tracked = 'a';");
+    const { result, moved } = compare(before, { 'src/ui.ts': before['src/ui.ts'].replace("'a'", "'b'") });
+    assert.equal(moved, false);
+    assert.equal(result.affected, false);
+  });
+});

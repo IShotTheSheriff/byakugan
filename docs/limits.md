@@ -39,7 +39,8 @@ These cost extra builds:
   `package.json` declares (usually a bundler alias byakugan does not read, such
   as a Vite `resolve.alias`), in imports and in stylesheet `url()` alike. A
   declared npm package that is not installed does not count; the lockfile
-  covers it. An `import type` that does not resolve only warns. List plugin
+  covers it, and git mode counts a lockfile change of such a package when the
+  app imports it. An `import type` that does not resolve only warns. List plugin
   virtual modules under `virtual`.
 - **Git-ignored files the app reads count as affected in git mode**, since git
   has no base version to compare them with. List generated ones under
