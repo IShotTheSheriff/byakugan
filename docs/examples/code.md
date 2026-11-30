@@ -617,14 +617,20 @@ export const other = 3;
 
 | Affected | Unaffected |
 | --- | --- |
-| Move `base` below `price`. Reason `src/lib.ts#price` [precision.test.ts:1257](../../test/precision.test.ts#L1257) | Move `function f()` below `export const price = f()` [precision.test.ts:1277](../../test/precision.test.ts#L1277) |
+| Move `base` below `price`. Reasons `src/lib.ts#price` and `src/lib.ts#<module>`, since the module now throws on load [precision.test.ts:1257](../../test/precision.test.ts#L1257) | Move `function f()` below `export const price = f()` [precision.test.ts:1277](../../test/precision.test.ts#L1277) |
 
 <details>
-<summary>4 more cases</summary>
+<summary>10 more cases</summary>
 
 | Change | Result | Test |
 | --- | --- | --- |
 | Move `other` to the top | unaffected | [precision.test.ts:1263](../../test/precision.test.ts#L1263) |
+| In a module imported for another export, move an unused `const unused = base * 2` above `const base = 1` | affected, reason `<module>`: it now throws on load | [precision.test.ts:1424](../../test/precision.test.ts#L1424) |
+| Same, moved back below | affected | [precision.test.ts:1431](../../test/precision.test.ts#L1431) |
+| Same, but swap it with an unrelated `const b` and keep it below `base` | unaffected | [precision.test.ts:1437](../../test/precision.test.ts#L1437) |
+| Move `Modal.displayName = 'Modal'` above an unused `export const Modal = () => null` | affected: the module now throws on load | [precision.test.ts:1400](../../test/precision.test.ts#L1400) |
+| Same with `function Modal()`, which is hoisted | unaffected | [precision.test.ts:1406](../../test/precision.test.ts#L1406) |
+| Swap `A.displayName` and `B.displayName`, both below their declarations | unaffected | [precision.test.ts:1412](../../test/precision.test.ts#L1412) |
 | Move `class A {}` below `export class B extends A {}` | affected | [precision.test.ts:1268](../../test/precision.test.ts#L1268) |
 | Move `const x = 1` below a top-level `console.log(x)` | affected | [precision.test.ts:1286](../../test/precision.test.ts#L1286) |
 | Swap `const base` and `export const price = () => base` | unaffected | [precision.test.ts:1292](../../test/precision.test.ts#L1292) |

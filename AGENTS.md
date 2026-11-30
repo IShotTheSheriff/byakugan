@@ -149,6 +149,9 @@ gets too lax. Keep both when adding a case, and add the pair as rows to
 the matching page in `docs/examples/`, then run `npm run site`.
 
 `test/differential.test.ts` applies seeded random edits and fails when the
-fingerprint moves while git mode says unaffected. Run more seeds with
+fingerprint moves while git mode says unaffected. It also bundles the project
+with esbuild and runs it in `node:vm`, and fails when what the app logs, sets
+or throws changes while the fingerprint or git mode misses it. That check does
+not trust byakugan's own model, so a new hole shows up there first. Run more seeds with
 `BYAKUGAN_SEEDS=1-2000 node --test test/differential.test.ts` after a change to
 git mode, and add a new import form to its `FILES` when the graph learns one.
