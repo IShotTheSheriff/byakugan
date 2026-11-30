@@ -934,7 +934,8 @@ const analyze = (
   const requests: ModuleRequest[] = [];
   const effects: Array<{ pos: number; text: string; node?: N }> = [];
   /** Top-level code that runs on definition: initializers, class definitions, `export default` expressions. */
-  const eager: Array<{ names: string[]; node: unknown; pos: number }> = [];
+  /** `assigned`: a member assignment to `names[0]`, which reads that binding where it stands. */
+  const eager: Array<{ names: string[]; node: unknown; pos: number; assigned?: boolean }> = [];
   /** Where each value binding is declared. Function declarations are hoisted, so their place does not matter. */
   const declared = new Map<string, { pos: number; hoisted: boolean }>();
   /** Local functions, which a built-in such as `forEach` may call. */
@@ -1190,7 +1191,7 @@ const analyze = (
       decl.text += `\n${slice(stmt)}`;
       walk(stmt, decl.usage);
       // `Foo.x = track()` calls track whenever the module runs, even when nothing reads Foo.
-      eager.push({ names: [root], node: [node(stmt.expression)?.right, ...computedKeys(node(stmt.expression)?.left)], pos: stmt.start });
+      eager.push({ names: [root], node: [node(stmt.expression)?.right, ...computedKeys(node(stmt.expression)?.left)], pos: stmt.start, assigned: true });
     } else effect(stmt);
   }
 
@@ -1238,12 +1239,15 @@ const analyze = (
     }
   };
   /** A binding that top-level code reads before or after its declaration: moving one past the other can throw. */
+  /** Bindings top-level code reads above their declaration: the module throws when it loads, used or not. */
+  const early = new Set<string>();
   const order = (refs: Set<string>, own: string[], pos: number) => {
     const marks: string[] = [];
     for (const ref of [...refs].sort()) {
       const at = declared.get(ref);
       if (!at || at.hoisted || own.includes(ref)) continue;
       marks.push(`${ref} ${at.pos < pos ? 'before' : 'after'}`);
+      if (at.pos > pos) early.add(ref);
     }
     return marks.length > 0 ? `\n/* order: ${marks.join(', ')} */` : '';
   };
@@ -1251,7 +1255,8 @@ const analyze = (
   for (const item of eager) {
     const found = eagerOf(item.node, isPure, mayCall);
     const decl = decls.get(item.names[0]);
-    if (decl) decl.text += order(found.refs, item.names, item.pos);
+    // `Label.displayName = 'x'` above `const Label` throws, so the assignment's place counts too.
+    if (decl) decl.text += item.assigned ? order(new Set([...found.refs, ...item.names]), [], item.pos) : order(found.refs, item.names, item.pos);
     if (!found.impure) continue;
     // `export const store = createStore()` runs whenever the module does, used or not.
     const text = `${item.names.join(', ')} runs on definition`;
@@ -1261,6 +1266,7 @@ const analyze = (
     for (const name of item.names) effectUsage.refs.add(name);
   }
   for (const e of effects) if (e.node) e.text += order(eagerOf(e.node, isPure, mayCall).refs, [], e.pos);
+  if (early.size > 0) effects.push({ pos: 0, text: `reads ${[...early].sort().join(', ')} before its declaration` });
 
   // No fragment holds a `// @ts-expect-error` above an import or a `/*! license */` at the top.
   spans.sort((a, b) => a.start - b.start);

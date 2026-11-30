@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="870 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="876 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="870 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="876 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,14 +79,14 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">870 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">876 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">870 cases</output>
+        <output id="count" for="q">876 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
-<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">256 cases</span></a>
+<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">262 cases</span></a>
 <a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">181 cases</span></a>
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
@@ -103,7 +103,7 @@
 
 <section class="section area-section" id="code">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">256 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
+<div class="section-head"><span class="eyebrow">262 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
 <div class="prose intro">
 <p>Edits inside project source files. Most rows commit a small app with <code>src/main.ts</code> as the entry, edit the working tree and run git mode against <code>main</code>.</p>
 </div>
@@ -503,12 +503,18 @@ export const base = 1;
 export const price = base * 2;
 export const other = 3;</pre>
 <div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
-<tr><td>Move <code>base</code> below <code>price</code>. Reason <code>src/lib.ts#price</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1257">precision.test.ts:1257</a></td><td>Move <code>function f()</code> below <code>export const price = f()</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1277">precision.test.ts:1277</a></td></tr>
+<tr><td>Move <code>base</code> below <code>price</code>. Reasons <code>src/lib.ts#price</code> and <code>src/lib.ts#&lt;module&gt;</code>, since the module now throws on load <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1257">precision.test.ts:1257</a></td><td>Move <code>function f()</code> below <code>export const price = f()</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1277">precision.test.ts:1277</a></td></tr>
 </tbody></table></div>
 <details class="more">
-<summary>4 more cases</summary>
+<summary>10 more cases</summary>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
 <tr><td>Move <code>other</code> to the top</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1263">precision.test.ts:1263</a></td></tr>
+<tr><td>In a module imported for another export, move an unused <code>const unused = base * 2</code> above <code>const base = 1</code></td><td class="yes">affected, reason <code>&lt;module&gt;</code>: it now throws on load</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1424">precision.test.ts:1424</a></td></tr>
+<tr><td>Same, moved back below</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1431">precision.test.ts:1431</a></td></tr>
+<tr><td>Same, but swap it with an unrelated <code>const b</code> and keep it below <code>base</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1437">precision.test.ts:1437</a></td></tr>
+<tr><td>Move <code>Modal.displayName = 'Modal'</code> above an unused <code>export const Modal = () =&gt; null</code></td><td class="yes">affected: the module now throws on load</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1400">precision.test.ts:1400</a></td></tr>
+<tr><td>Same with <code>function Modal()</code>, which is hoisted</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1406">precision.test.ts:1406</a></td></tr>
+<tr><td>Swap <code>A.displayName</code> and <code>B.displayName</code>, both below their declarations</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1412">precision.test.ts:1412</a></td></tr>
 <tr><td>Move <code>class A {}</code> below <code>export class B extends A {}</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1268">precision.test.ts:1268</a></td></tr>
 <tr><td>Move <code>const x = 1</code> below a top-level <code>console.log(x)</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1286">precision.test.ts:1286</a></td></tr>
 <tr><td>Swap <code>const base</code> and <code>export const price = () =&gt; base</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1292">precision.test.ts:1292</a></td></tr>
@@ -2705,7 +2711,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 870 cases' : '870 cases';
+    count.textContent = terms.length ? shown + ' of 876 cases' : '876 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

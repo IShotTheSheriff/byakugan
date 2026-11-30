@@ -1257,7 +1257,7 @@ describe('git mode: declaration order', () => {
   test('moving a binding below the initializer that reads it is affected', () => {
     const { result, keys } = compare(files, { 'src/lib.ts': 'export const price = base * 2;\nexport const base = 1;\nexport const other = 3;\n' });
     assert.equal(result.affected, true);
-    assert.deepEqual(keys, ['src/lib.ts#price']);
+    assert.deepEqual(keys, ['src/lib.ts#price', 'src/lib.ts#<module>']);
   });
 
   test('moving an unrelated declaration is not affected', () => {
@@ -1388,6 +1388,54 @@ describe('calls in member assignments of a module that runs', () => {
   test('a literal on the right of one on a fresh object nothing uses still does not count', () => {
     const before = withLine("config.tracked = 'a';");
     const { result, moved } = compare(before, { 'src/ui.ts': before['src/ui.ts'].replace("'a'", "'b'") });
+    assert.equal(moved, false);
+    assert.equal(result.affected, false);
+  });
+});
+
+describe('the place of a member assignment', () => {
+  const files = { 'src/main.ts': "import { Used } from './ui';\nconsole.log(Used);\n" };
+  const ui = (lines: string[]) => ({ ...files, 'src/ui.ts': `${lines.join('\n')}\nexport const Used = 1;\n` });
+
+  test('moving one above the const it extends counts, since the module then throws', () => {
+    const { result, moved } = compare(ui(["export const Modal = () => null;", "Modal.displayName = 'Modal';"]), ui(["Modal.displayName = 'Modal';", 'export const Modal = () => null;']));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+  });
+
+  test('moving one above the function it extends does not count, since functions are hoisted', () => {
+    const { result, moved } = compare(ui(['function Modal() { return null; }', "Modal.displayName = 'Modal';"]), ui(["Modal.displayName = 'Modal';", 'function Modal() { return null; }']));
+    assert.equal(moved, false);
+    assert.equal(result.affected, false);
+  });
+
+  test('swapping two that both stay below their declarations does not count', () => {
+    const decls = ['export const A = () => null;', 'export const B = () => null;'];
+    const { result, moved } = compare(ui([...decls, "A.displayName = 'A';", "B.displayName = 'B';"]), ui([...decls, "B.displayName = 'B';", "A.displayName = 'A';"]));
+    assert.equal(moved, false);
+    assert.equal(result.affected, false);
+  });
+});
+
+describe('a binding read above its declaration', () => {
+  const files = { 'src/main.ts': "import { Used } from './lib';\nconsole.log(Used);\n" };
+  const lib = (lines: string[]) => ({ 'src/lib.ts': `${lines.join('\n')}\nexport const Used = 1;\n` });
+
+  test('moving an unused initializer above the binding it reads counts, since the module then throws', () => {
+    const { result, keys, moved } = compare({ ...files, ...lib(['const base = 1;', 'const unused = base * 2;']) }, lib(['const unused = base * 2;', 'const base = 1;']));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+    assert.deepEqual(keys, ['src/lib.ts#<module>']);
+  });
+
+  test('moving it back below counts too', () => {
+    const { result, moved } = compare({ ...files, ...lib(['const unused = base * 2;', 'const base = 1;']) }, lib(['const base = 1;', 'const unused = base * 2;']));
+    assert.equal(moved, true);
+    assert.equal(result.affected, true);
+  });
+
+  test('moving an unused initializer that stays below the binding does not count', () => {
+    const { result, moved } = compare({ ...files, ...lib(['const base = 1;', 'const a = base * 2;', 'const b = 3;']) }, lib(['const base = 1;', 'const b = 3;', 'const a = base * 2;']));
     assert.equal(moved, false);
     assert.equal(result.affected, false);
   });

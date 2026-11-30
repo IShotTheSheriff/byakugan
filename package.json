@@ -66,6 +66,7 @@
     "@tailwindcss/oxide": "^4.3.4",
     "@types/node": "^24.10.1",
     "@types/picomatch": "^4.0.2",
+    "esbuild": "0.28.2",
     "tailwindcss": "^4.3.4",
     "tailwindcss3": "npm:tailwindcss@^3.4.17",
     "typescript": "7.0.2"

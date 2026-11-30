@@ -92,6 +92,8 @@
    `Button.displayName = 'Button'` belongs to `Button`, not to the module.
    A call in such an assignment, as in `Button.tracked = track()`, runs when
    the module loads, so `Button` then counts whenever the module runs.
+   Top-level code that reads a `const`, `let` or class above its declaration
+   makes the module throw on load, so that fact joins the module's side effect.
 5. **Hash.** The fingerprint is SHA-256 over the sorted `(key, hash)` pairs of
    live fragments. Keys are relative to the workspace root: the nearest
    directory with a lockfile or `pnpm-workspace.yaml`, searched up to the git
