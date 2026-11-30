@@ -287,3 +287,50 @@ describe('affected --each with Storybook', () => {
     assert.equal(reached({ '.storybook/main.ts': "export default { stories: ['../src/**/*.stories.ts'], addons: [] };\n" }).all, true);
   });
 });
+
+describe('affected --each with one import() pattern in several tests', () => {
+  const load = "export const load = (l: string) => import(`../locales/${l}.json`);\n";
+  const shared = {
+    'package.json': { name: 'app', private: true, type: 'module' },
+    'vitest.config.ts': "export default { test: { environment: 'node' } };\n",
+    'src/locales/en.json': '{ "hi": "hi" }\n',
+    'src/other/data.json': '{ "x": 1 }\n',
+    'src/a/x.test.ts': load,
+    'src/b/y.test.ts': load,
+    'src/c/z.test.ts': load,
+    'src/d/plain.test.ts': "console.log('plain');\n",
+  };
+  const build = (dir: string) => {
+    const selection = eachProject(loadProject({ cwd: dir }), ['src/**/*.test.ts']);
+    return { graph: new UsageGraph(selection.project).build(), each: selection.each };
+  };
+  const reached = (edits: Record<string, string>) => {
+    const dir = app(shared, { repo: true });
+    for (const [path, content] of Object.entries(edits)) write(dir, path, content);
+    const { graph, each } = build(dir);
+    return entriesReaching(graph, affectedSinceCommit(graph, 'main').reasons, each, ['src/**/*.test.ts']);
+  };
+
+  test('a file the pattern matches reaches every test that uses the pattern', () => {
+    assert.deepEqual(reached({ 'src/locales/en.json': '{ "hi": "hello" }\n' }), { all: false, files: ['src/a/x.test.ts', 'src/b/y.test.ts', 'src/c/z.test.ts'] });
+  });
+
+  test('a new file the pattern matches reaches every test that uses the pattern', () => {
+    assert.deepEqual(reached({ 'src/locales/pl.json': '{ "hi": "cześć" }\n' }).files, ['src/a/x.test.ts', 'src/b/y.test.ts', 'src/c/z.test.ts']);
+  });
+
+  test('a file the pattern does not match reaches none', () => {
+    assert.deepEqual(reached({ 'src/other/data.json': '{ "x": 2 }\n' }), { all: false, files: [] });
+  });
+
+  test('a file the pattern matches moves the fingerprint of every test that uses the pattern, not the others', () => {
+    const dir = app(shared, { repo: true });
+    const before = build(dir);
+    const first = eachFingerprints(before.graph, before.each);
+    write(dir, 'src/locales/en.json', '{ "hi": "hello" }\n');
+    const after = build(dir);
+    const second = eachFingerprints(after.graph, after.each);
+    const moved = Object.keys(first).filter(f => first[f] !== second[f]).sort();
+    assert.deepEqual(moved, ['src/a/x.test.ts', 'src/b/y.test.ts', 'src/c/z.test.ts']);
+  });
+});

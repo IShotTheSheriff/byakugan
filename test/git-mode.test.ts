@@ -1183,3 +1183,37 @@ describe('git invocation', () => {
     assert.throws(() => since(fake), /not inside a git repository/);
   });
 });
+
+describe('a declared package that is not installed', () => {
+  const lock = (version: string) =>
+    `${JSON.stringify({ name: 'web', lockfileVersion: 3, packages: { '': { name: 'web' }, 'node_modules/left-pad': { version }, 'node_modules/right-pad': { version } } }, null, 2)}\n`;
+  const project = (main: string) =>
+    commit(
+      web({
+        '.gitignore': 'node_modules/\n',
+        'package.json': { name: 'web', type: 'module', dependencies: { 'left-pad': '1.0.0', 'right-pad': '1.0.0' } },
+        'package-lock.json': lock('1.0.0'),
+        'src/main.ts': main,
+      })
+    );
+  const bump = (dir: string, version: string) =>
+    write(dir, 'package-lock.json', lock(version).replace(`"node_modules/right-pad": {\n      "version": "${version}"`, '"node_modules/right-pad": {\n      "version": "1.0.0"'));
+
+  test('a lockfile bump of one the app imports is affected', () => {
+    const dir = project("import pad from 'left-pad';\n\nconsole.log(pad);\n");
+    bump(dir, '1.1.0');
+    assert.deepEqual(reasons(since(dir)), [['dependency', 'left-pad']]);
+  });
+
+  test('a lockfile bump of one nothing imports is not affected', () => {
+    const dir = project("console.log('no packages');\n");
+    bump(dir, '1.1.0');
+    assert.equal(since(dir).affected, false);
+  });
+
+  test('a lockfile bump of one only an import type names is not affected', () => {
+    const dir = project("import type Pad from 'left-pad';\n\nconst p: Pad | undefined = undefined;\nconsole.log(p);\n");
+    bump(dir, '1.1.0');
+    assert.equal(since(dir).affected, false);
+  });
+});

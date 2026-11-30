@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="860 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="870 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="860 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="870 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,19 +79,19 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">860 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">870 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">860 cases</output>
+        <output id="count" for="q">870 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
-<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">251 cases</span></a>
-<a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">180 cases</span></a>
+<a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">256 cases</span></a>
+<a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">181 cases</span></a>
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
 <a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">108 cases</span></a>
-<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">55 cases</span></a>
+<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">59 cases</span></a>
       </nav>
       <div class="panel reading">
         <span class="eyebrow">Reading a row</span>
@@ -103,7 +103,7 @@
 
 <section class="section area-section" id="code">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">251 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
+<div class="section-head"><span class="eyebrow">256 cases</span><h2 class="display">Exports, barrels and <em>code.</em></h2></div>
 <div class="prose intro">
 <p>Edits inside project source files. Most rows commit a small app with <code>src/main.ts</code> as the entry, edit the working tree and run git mode against <code>main</code>.</p>
 </div>
@@ -443,11 +443,16 @@ import './y';     // y.ts imports t.ts, and t.ts sets globalThis.flag = 1</pre>
 <tr><td>ui.ts has <code>const config = {}; config.debug = true</code>, and main.ts imports the exported <code>config</code>. Change <code>true</code> to <code>false</code>. Reason <code>src/ui.ts#config</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L609">precision.test.ts:609</a></td><td>Same, but nothing uses <code>config</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L603">precision.test.ts:603</a></td></tr>
 </tbody></table></div>
 <details class="more">
-<summary>3 more cases</summary>
+<summary>8 more cases</summary>
 <div class="scroll"><table class="table"><thead><tr><th>Setup and change</th><th>Result</th><th>Test</th></tr></thead><tbody>
 <tr><td>main.ts has <code>const root = document.documentElement; root.dataset.theme = 'dark'</code>, change it to <code>'light'</code></td><td class="yes">affected, reason <code>src/main.ts#&lt;module&gt;</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L578">precision.test.ts:578</a></td></tr>
 <tr><td>main.ts has <code>const app = document.getElementById('app'); app.innerHTML = '&lt;p&gt;a&lt;/p&gt;'</code>, change the HTML</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L586">precision.test.ts:586</a></td></tr>
 <tr><td>ui.ts, imported for another export, has <code>Modal.displayName = 'Modal'</code> on an unused function, change it to <code>'Dialog'</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L597">precision.test.ts:597</a></td></tr>
+<tr><td>ui.ts, imported for another export, has <code>Modal.tracked = track('a')</code> on an unused function, change it to <code>track('b')</code></td><td class="yes">affected, reason <code>src/ui.ts#Modal</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1358">precision.test.ts:1358</a></td></tr>
+<tr><td>ui.ts has <code>config.tracked = track('a')</code> on an unused fresh object, change it to <code>track('b')</code></td><td class="yes">affected, reason <code>src/ui.ts#config</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1366">precision.test.ts:1366</a></td></tr>
+<tr><td>ui.ts has <code>config[track('a')] = 1</code> on an unused fresh object, change the key</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1374">precision.test.ts:1374</a></td></tr>
+<tr><td>Same as <code>config.tracked = track('a')</code>, edit the body of <code>track</code> in track.ts</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1381">precision.test.ts:1381</a></td></tr>
+<tr><td>ui.ts has <code>config.tracked = 'a'</code> on an unused fresh object, change it to <code>'b'</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/precision.test.ts#L1388">precision.test.ts:1388</a></td></tr>
 </tbody></table></div>
 </details>
 <h4>Initializers</h4>
@@ -740,7 +745,7 @@ export function add(a: number, b: number) {
 </section>
 <section class="section area-section" id="packages">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">180 cases</span><h2 class="display">Packages and <em>lockfiles.</em></h2></div>
+<div class="section-head"><span class="eyebrow">181 cases</span><h2 class="display">Packages and <em>lockfiles.</em></h2></div>
 <div class="prose intro">
 <p>Cases for code outside the project's own files, such as npm packages, lockfiles, patches and workspace packages, and for how byakugan resolves an import to a file.</p>
 </div>
@@ -842,7 +847,7 @@ import partition from 'lodash/partition';
 <tr><td><code>package-lock.json</code>, same version, new integrity for the used package. Reason <code>dependency:lodash</code>, detail says &quot;same version&quot; <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L556">resolution.test.ts:556</a></td><td>Same change for the unused package. <code>ignored</code> lists the lockfile <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/resolution.test.ts#L556">resolution.test.ts:556</a></td></tr>
 </tbody></table></div>
 <details class="more">
-<summary>8 more cases</summary>
+<summary>9 more cases</summary>
 <div class="scroll"><table class="table"><thead><tr><th>Lockfile</th><th>Change</th><th>Used package</th><th>Unused package</th><th>Test</th></tr></thead><tbody>
 <tr><td><code>package-lock.json</code></td><td>Git dependency moves to another commit</td><td>affected, reason <code>dependency:lodash</code></td><td>unaffected, <code>ignored</code> lists the lockfile</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L911">git-mode.test.ts:911</a></td></tr>
 <tr><td><code>package-lock.json</code></td><td>Version bump, <code>lodash</code> 4.17.21 to 4.17.22, <code>left-pad</code> 1.3.0 to 1.3.1</td><td>affected, <code>dependency:lodash</code></td><td>unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/affected.test.ts#L136">affected.test.ts:136</a>, <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/affected.test.ts#L130">affected.test.ts:130</a></td></tr>
@@ -852,6 +857,7 @@ import partition from 'lodash/partition';
 <tr><td><code>pnpm-lock.yaml</code> v9</td><td>Tarball URL from another commit</td><td>affected, <code>dependency:lodash</code></td><td>unaffected, <code>ignored</code> lists the lockfile</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L913">git-mode.test.ts:913</a></td></tr>
 <tr><td><code>yarn.lock</code> berry</td><td>New patch hash</td><td>affected, <code>dependency:lodash</code></td><td>unaffected, <code>ignored</code> lists the lockfile</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L914">git-mode.test.ts:914</a></td></tr>
 <tr><td><code>bun.lock</code></td><td>Bump <code>left-pad</code> 1.3.0 to 1.3.1 as the used package, <code>is-odd</code> as the unused one</td><td>affected, reason key <code>left-pad</code></td><td>unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/security.test.ts#L358">security.test.ts:358</a>, <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/security.test.ts#L366">security.test.ts:366</a></td></tr>
+<tr><td><code>package-lock.json</code>, nothing installed</td><td>Bump <code>left-pad</code>, which main.ts imports, as the used package, and the same bump with no import, or only an <code>import type</code>, as the unused one</td><td>affected, <code>dependency:left-pad</code>, detail says &quot;imported, not installed&quot;</td><td>unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L1202">git-mode.test.ts:1202</a>, <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L1208">git-mode.test.ts:1208</a>, <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/git-mode.test.ts#L1214">git-mode.test.ts:1214</a></td></tr>
 </tbody></table></div>
 </details>
 <h4>A lockfile byakugan cannot read</h4>
@@ -2478,7 +2484,7 @@ apps/docs/src/index.ts         app that uses nothing from @acme/ui</pre>
 </section>
 <section class="section area-section" id="git-mode">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">55 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
+<div class="section-head"><span class="eyebrow">59 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
 <div class="prose intro">
 <p>How <code>byakugan affected</code> picks the base side, how a saved manifest replaces it, which files <code>--each</code> selects, and what <code>byakugan compare</code> ignores between two builds.</p>
 </div>
@@ -2602,6 +2608,16 @@ import { theme } from '../src/theme';
 <tr><td>Edit <code>src/theme.ts</code>, which <code>.storybook/preview.ts</code> imports</td><td>selects both stories</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L280">select.test.ts:280</a></td></tr>
 <tr><td>Edit <code>.storybook/main.ts</code></td><td>selects all</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L286">select.test.ts:286</a></td></tr>
 </tbody></table></div>
+<p>Several test files can load the same files through one computed <code>import()</code>. Each of them is selected when one of those files changes.</p>
+<pre class="code">// src/a/x.test.ts, src/b/y.test.ts and src/c/z.test.ts each have
+export const load = (l: string) =&gt; import(`../locales/${l}.json`);
+// src/d/plain.test.ts imports nothing</pre>
+<div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td>Edit <code>src/locales/en.json</code></td><td>selects <code>x</code>, <code>y</code> and <code>z</code>, not <code>plain</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L314">select.test.ts:314</a></td></tr>
+<tr><td>Add <code>src/locales/pl.json</code></td><td>selects <code>x</code>, <code>y</code> and <code>z</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L318">select.test.ts:318</a></td></tr>
+<tr><td>Edit <code>src/other/data.json</code>, which the pattern does not match</td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L322">select.test.ts:322</a></td></tr>
+<tr><td>Edit <code>src/locales/en.json</code>, against a manifest</td><td>the fingerprints of <code>x</code>, <code>y</code> and <code>z</code> move, <code>plain</code> stays the same</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L326">select.test.ts:326</a></td></tr>
+</tbody></table></div>
 </article>
 <article class="panel topic">
 <h3 id="git-mode-byakugan-compare"><a href="#git-mode-byakugan-compare">byakugan compare</a></h3>
@@ -2689,7 +2705,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 860 cases' : '860 cases';
+    count.textContent = terms.length ? shown + ' of 870 cases' : '870 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

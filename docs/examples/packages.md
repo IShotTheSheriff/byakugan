@@ -135,7 +135,7 @@ import partition from 'lodash/partition';
 | `package-lock.json`, same version, new integrity for the used package. Reason `dependency:lodash`, detail says "same version" [resolution.test.ts:556](../../test/resolution.test.ts#L556) | Same change for the unused package. `ignored` lists the lockfile [resolution.test.ts:556](../../test/resolution.test.ts#L556) |
 
 <details>
-<summary>8 more cases</summary>
+<summary>9 more cases</summary>
 
 | Lockfile | Change | Used package | Unused package | Test |
 | --- | --- | --- | --- | --- |
@@ -147,6 +147,7 @@ import partition from 'lodash/partition';
 | `pnpm-lock.yaml` v9 | Tarball URL from another commit | affected, `dependency:lodash` | unaffected, `ignored` lists the lockfile | [git-mode.test.ts:913](../../test/git-mode.test.ts#L913) |
 | `yarn.lock` berry | New patch hash | affected, `dependency:lodash` | unaffected, `ignored` lists the lockfile | [git-mode.test.ts:914](../../test/git-mode.test.ts#L914) |
 | `bun.lock` | Bump `left-pad` 1.3.0 to 1.3.1 as the used package, `is-odd` as the unused one | affected, reason key `left-pad` | unaffected | [security.test.ts:358](../../test/security.test.ts#L358), [security.test.ts:366](../../test/security.test.ts#L366) |
+| `package-lock.json`, nothing installed | Bump `left-pad`, which main.ts imports, as the used package, and the same bump with no import, or only an `import type`, as the unused one | affected, `dependency:left-pad`, detail says "imported, not installed" | unaffected | [git-mode.test.ts:1202](../../test/git-mode.test.ts#L1202), [git-mode.test.ts:1208](../../test/git-mode.test.ts#L1208), [git-mode.test.ts:1214](../../test/git-mode.test.ts#L1214) |
 
 </details>
 

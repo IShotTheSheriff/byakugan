@@ -504,6 +504,13 @@ const rootIdentifier = (expression: N): string | undefined => {
   return current?.type === 'Identifier' ? (current.name as string) : undefined;
 };
 
+/** The computed keys of a member chain: `a[f()].b[g()]` gives `f()` and `g()`, which run on assignment. */
+const computedKeys = (expression: unknown): unknown[] => {
+  const keys: unknown[] = [];
+  for (let current = node(expression); current?.type === 'MemberExpression'; current = node(current.object)) if (current.computed) keys.push(current.property);
+  return keys;
+};
+
 type ParseResult = ReturnType<typeof parseSync>;
 
 const REQUIRE_CALL = /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -1179,9 +1186,11 @@ const analyze = (
     // `Foo.displayName = 'Foo'` extends Foo. `root.dataset.theme = 'dark'` on `const root = document.documentElement`
     // changes the page, so it stays a side effect.
     const decl = root === undefined || imports.has(root) || !attachable.has(root) ? undefined : decls.get(root);
-    if (decl) {
+    if (decl && root !== undefined) {
       decl.text += `\n${slice(stmt)}`;
       walk(stmt, decl.usage);
+      // `Foo.x = track()` calls track whenever the module runs, even when nothing reads Foo.
+      eager.push({ names: [root], node: [node(stmt.expression)?.right, ...computedKeys(node(stmt.expression)?.left)], pos: stmt.start });
     } else effect(stmt);
   }
 

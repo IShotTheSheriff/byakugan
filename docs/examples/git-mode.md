@@ -163,6 +163,21 @@ import { theme } from '../src/theme';
 | Edit `src/theme.ts`, which `.storybook/preview.ts` imports | selects both stories | [select.test.ts:280](../../test/select.test.ts#L280) |
 | Edit `.storybook/main.ts` | selects all | [select.test.ts:286](../../test/select.test.ts#L286) |
 
+Several test files can load the same files through one computed `import()`. Each of them is selected when one of those files changes.
+
+```ts
+// src/a/x.test.ts, src/b/y.test.ts and src/c/z.test.ts each have
+export const load = (l: string) => import(`../locales/${l}.json`);
+// src/d/plain.test.ts imports nothing
+```
+
+| Change | Result | Test |
+| --- | --- | --- |
+| Edit `src/locales/en.json` | selects `x`, `y` and `z`, not `plain` | [select.test.ts:314](../../test/select.test.ts#L314) |
+| Add `src/locales/pl.json` | selects `x`, `y` and `z` | [select.test.ts:318](../../test/select.test.ts#L318) |
+| Edit `src/other/data.json`, which the pattern does not match | selects none | [select.test.ts:322](../../test/select.test.ts#L322) |
+| Edit `src/locales/en.json`, against a manifest | the fingerprints of `x`, `y` and `z` move, `plain` stays the same | [select.test.ts:326](../../test/select.test.ts#L326) |
+
 ## byakugan compare
 
 `byakugan compare <base build dir> <fresh build dir>` lists the files that differ between two build outputs. In a Next.js build it drops the build ID, the encryption key, the checkout path, `cache/` and `trace`, so two builds of the same code match.

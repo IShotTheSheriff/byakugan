@@ -90,6 +90,8 @@
    fragment counts even when no export is used. Packages with
    `"sideEffects": false` are skipped unless a binding is used, as bundlers do.
    `Button.displayName = 'Button'` belongs to `Button`, not to the module.
+   A call in such an assignment, as in `Button.tracked = track()`, runs when
+   the module loads, so `Button` then counts whenever the module runs.
 5. **Hash.** The fingerprint is SHA-256 over the sorted `(key, hash)` pairs of
    live fragments. Keys are relative to the workspace root: the nearest
    directory with a lockfile or `pnpm-workspace.yaml`, searched up to the git

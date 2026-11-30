@@ -16,7 +16,7 @@ import {
 } from './graph.ts';
 import { diffVersions, LOCKFILES, parseLockfile } from './lockfile.ts';
 import type { ModuleInfo, ModuleRequest } from './parse.ts';
-import { isInNodeModules } from './resolve.ts';
+import { isInNodeModules, packageNameOf } from './resolve.ts';
 import { runTailwind } from './tailwind.ts';
 import { toolVersion } from './version.ts';
 
@@ -351,6 +351,12 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
     const name = packageNameOfKey(key);
     if (name) usedPackages.set(name, (usedPackages.get(name) ?? 0) + 1);
   }
+  // A declared package that is not installed has no live keys, but its code arrives through the lockfile.
+  for (const u of graph.unresolved) {
+    if (u.type || isInNodeModules(u.from) || /^[./#~$]/.test(u.specifier) || graph.isProjectImport(u)) continue;
+    const name = packageNameOf(u.specifier);
+    usedPackages.set(name, usedPackages.get(name) ?? 0);
+  }
 
   const changes = changedFiles(top, commit);
   const before = showFiles(
@@ -502,7 +508,8 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
         const from = c.before.join(', ') || 'none';
         const to = c.after.join(', ') || 'removed';
         const same = from === to ? ' (same version, different source, integrity or patch)' : '';
-        reasons.push({ kind: 'dependency', key: c.name, detail: `${from} -> ${to}${same} (${files} used fragment${files === 1 ? '' : 's'})`, chain: [] });
+        const use = files === 0 ? 'imported, not installed' : `${files} used fragment${files === 1 ? '' : 's'}`;
+        reasons.push({ kind: 'dependency', key: c.name, detail: `${from} -> ${to}${same} (${use})`, chain: [] });
       }
       if (used.length === 0) ignored.push({ path: change.path, fragments: [] });
       continue;

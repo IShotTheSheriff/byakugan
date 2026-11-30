@@ -527,13 +527,18 @@ effect of the module.
 | ui.ts has `const config = {}; config.debug = true`, and main.ts imports the exported `config`. Change `true` to `false`. Reason `src/ui.ts#config` [precision.test.ts:609](../../test/precision.test.ts#L609) | Same, but nothing uses `config` [precision.test.ts:603](../../test/precision.test.ts#L603) |
 
 <details>
-<summary>3 more cases</summary>
+<summary>8 more cases</summary>
 
 | Setup and change | Result | Test |
 | --- | --- | --- |
 | main.ts has `const root = document.documentElement; root.dataset.theme = 'dark'`, change it to `'light'` | affected, reason `src/main.ts#<module>` | [precision.test.ts:578](../../test/precision.test.ts#L578) |
 | main.ts has `const app = document.getElementById('app'); app.innerHTML = '<p>a</p>'`, change the HTML | affected | [precision.test.ts:586](../../test/precision.test.ts#L586) |
 | ui.ts, imported for another export, has `Modal.displayName = 'Modal'` on an unused function, change it to `'Dialog'` | unaffected | [precision.test.ts:597](../../test/precision.test.ts#L597) |
+| ui.ts, imported for another export, has `Modal.tracked = track('a')` on an unused function, change it to `track('b')` | affected, reason `src/ui.ts#Modal` | [precision.test.ts:1358](../../test/precision.test.ts#L1358) |
+| ui.ts has `config.tracked = track('a')` on an unused fresh object, change it to `track('b')` | affected, reason `src/ui.ts#config` | [precision.test.ts:1366](../../test/precision.test.ts#L1366) |
+| ui.ts has `config[track('a')] = 1` on an unused fresh object, change the key | affected | [precision.test.ts:1374](../../test/precision.test.ts#L1374) |
+| Same as `config.tracked = track('a')`, edit the body of `track` in track.ts | affected | [precision.test.ts:1381](../../test/precision.test.ts#L1381) |
+| ui.ts has `config.tracked = 'a'` on an unused fresh object, change it to `'b'` | unaffected | [precision.test.ts:1388](../../test/precision.test.ts#L1388) |
 
 </details>
 
