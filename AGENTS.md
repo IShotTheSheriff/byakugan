@@ -162,3 +162,9 @@ and `.tsx` file with Prettier under options the seed picks, and fails when the
 fingerprint moves or git mode says affected. Its header lists what it leaves
 out on purpose. Run more seeds with `BYAKUGAN_SEEDS=1-1000` after a change to
 `canonicalText`.
+
+`test/tsc.test.ts` compares the resolver with `tsc --traceResolution` (one tsc
+run per project) and fails when byakugan misses the file tsc picks, or its
+runtime counterpart for a `.d.ts`. The rules are at the top of the file. Run
+more random layouts with `BYAKUGAN_TSC_SEEDS=1-1000` after a change to
+src/resolve.ts, and add a case there when the resolver learns a new form.
