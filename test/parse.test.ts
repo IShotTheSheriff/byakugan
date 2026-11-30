@@ -283,3 +283,34 @@ describe('fragment text: comments and whitespace', () => {
     assert.notDeepEqual(fragments('export const f = () => {\n  // a\n  return 1;\n};\n', file), fragments('export const f = () => {\n  return 1;\n};\n', file));
   });
 });
+
+// Rewrites Prettier makes that the formatter test (format.test.ts) found. Each "counts" row is a
+// near miss that a too lax cleanup would also drop.
+describe('fragment text: what Prettier rewrites', () => {
+  const fragments = (source: string, file = 'x.ts') => moduleFragments(parseModule(file, source).module);
+
+  const ignored: Array<[string, string, string, string?]> = [
+    ['quotes around a property key', "export const o = { 'a': 1, b: 2 };\n", 'export const o = { a: 1, "b": 2 };\n'],
+    ['quotes around a number key', "export const o = { 1: 'x' };\n", "export const o = { '1': 'x' };\n"],
+    ['quotes around a class member name', "export class A { 'x' = 1; 'm'() {} }\n", 'export class A { x = 1; m() {} }\n'],
+    ['quotes around an interface member name', "export interface I { 'q': 1 }\n", 'export interface I { q: 1 }\n'],
+    ['quotes around an enum member name', "export enum E { 'a' = 1 }\n", 'export enum E { a = 1 }\n'],
+    ['quotes around a destructured key', "export const f = ({ 'a': x }: { a: number }) => x;\n", 'export const f = ({ a: x }: { a: number }) => x;\n'],
+    ['the semicolon Prettier puts before a line without semicolons', 'export function f(a: any) {\n  (a || b).c();\n}\n', 'export function f(a: any) {\n  ;(a || b).c()\n}\n'],
+    ['a leading semicolon in a script', '(globalThis as any).more = 1;\n', ';(globalThis as any).more = 1\n'],
+  ];
+  for (const [label, before, after, file] of ignored) {
+    test(`${label} does not count`, () => assert.deepEqual(fragments(after, file), fragments(before, file)));
+  }
+
+  const counted: Array<[string, string, string, string?]> = [
+    ['a computed key against a quoted one', "const a = 'b';\nexport const o = { [a]: 1 };\n", "const a = 'b';\nexport const o = { 'a': 1 };\n"],
+    ['a key with another name', "export const o = { 'a-b': 1 };\n", 'export const o = { ab: 1 };\n'],
+    ['a number key against a string that is not its name', "export const o = { 1: 'x' };\n", "export const o = { '01': 'x' };\n"],
+    ['a computed __proto__ against a plain one', 'export const o = (p: object) => ({ __proto__: p });\n', "export const o = (p: object) => ({ ['__proto__']: p });\n"],
+    ['an empty statement that is the body of an if', 'export function f(a: boolean) {\n  if (a) g();\n}\n', 'export function f(a: boolean) {\n  if (a);\n  g();\n}\n'],
+  ];
+  for (const [label, before, after, file] of counted) {
+    test(`${label} counts`, () => assert.notDeepEqual(fragments(after, file), fragments(before, file)));
+  }
+});

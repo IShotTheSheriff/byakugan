@@ -48,12 +48,16 @@
    paths in the template such as `src="./logo.png"`.
 
    A fragment's hash comes from its syntax tree, not its text. Comments,
-   whitespace, quote style, semicolons, trailing commas, parentheses that do
-   not change precedence and the way a number is written leave no trace. So a
-   Prettier run with other settings changes nothing, and neither does a
-   comment that labels an argument, as in `f(/* force */ true)`. A line break
-   that changes the code, as after `return`, still counts, because the parser
-   reads it. Whitespace in JSX text counts the way the JSX compiler keeps it.
+   whitespace, quote style, quotes around a property key, semicolons, trailing
+   commas, parentheses that do not change precedence and the way a number is
+   written leave no trace. So a Prettier run with other settings changes
+   nothing, and neither does a comment that labels an argument, as in
+   `f(/* force */ true)`. A line break that changes the code, as after
+   `return`, still counts, because the parser reads it. Whitespace in JSX text
+   counts the way the JSX compiler keeps it, so two Prettier rewrites of JSX
+   text count: `a   b` becoming `a b`, and `{a} and {b}` split into
+   `{a}{" "}` and `and{" "}` across lines. Stylesheets, `tsconfig.json` and
+   imported JSON files are hashed byte for byte, so formatting them counts too.
    These comments still count, each with the code after it, because they change
    what a tool does:
 

@@ -154,7 +154,14 @@ with esbuild and runs it in `node:vm`, and fails when what the app logs, sets
 or throws changes while the fingerprint or git mode misses it. That check does
 not trust byakugan's own model, so a new hole shows up there first. Run more seeds with
 `BYAKUGAN_SEEDS=1-2000 node --test test/differential.test.ts` after a change to
-git mode, and add a new import form to its `FILES` when the graph learns one.
+git mode, and add a new import form to `FILES` in `test/seeded.ts` when the
+graph learns one.
+
+`test/format.test.ts` takes the same project and edits, formats every `.ts`
+and `.tsx` file with Prettier under options the seed picks, and fails when the
+fingerprint moves or git mode says affected. Its header lists what it leaves
+out on purpose. Run more seeds with `BYAKUGAN_SEEDS=1-1000` after a change to
+`canonicalText`.
 
 `test/tsc.test.ts` compares the resolver with `tsc --traceResolution` (one tsc
 run per project) and fails when byakugan misses the file tsc picks, or its

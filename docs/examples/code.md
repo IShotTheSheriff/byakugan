@@ -854,7 +854,7 @@ optional chain still count.
 | A line break after `return`, as in `return\n a + b` [parse.test.ts:246](../../test/parse.test.ts#L246) | Split a call over several lines with a trailing comma [parse.test.ts:230](../../test/parse.test.ts#L230) |
 
 <details>
-<summary>57 more cases</summary>
+<summary>70 more cases</summary>
 
 Each row compares the fragment hashes of one `.tsx` file before and after the
 edit, unless the row names another file type.
@@ -889,6 +889,14 @@ Does not count:
 | `x => x` to `(x) => x` | unaffected | [parse.test.ts:236](../../test/parse.test.ts#L236) |
 | `1000` to `1_000` | unaffected | [parse.test.ts:237](../../test/parse.test.ts#L237) |
 | Split a JSX tag's attributes over several lines | unaffected | [parse.test.ts:238](../../test/parse.test.ts#L238) |
+| `{ 'a': 1 }` to `{ a: 1 }`, as Prettier's `quoteProps` does | unaffected | [parse.test.ts:293](../../test/parse.test.ts#L293) |
+| `{ 1: 'x' }` to `{ '1': 'x' }` | unaffected | [parse.test.ts:294](../../test/parse.test.ts#L294) |
+| Quote a class member name, `'m'() {}` | unaffected | [parse.test.ts:295](../../test/parse.test.ts#L295) |
+| Quote an interface member name | unaffected | [parse.test.ts:296](../../test/parse.test.ts#L296) |
+| Quote an enum member name | unaffected | [parse.test.ts:297](../../test/parse.test.ts#L297) |
+| Quote a key in a destructuring pattern | unaffected | [parse.test.ts:298](../../test/parse.test.ts#L298) |
+| Prettier's leading `;` before `(a \|\| b).c()` without semicolons | unaffected | [parse.test.ts:299](../../test/parse.test.ts#L299) |
+| A leading `;` in a file without imports or exports | unaffected | [parse.test.ts:300](../../test/parse.test.ts#L300) |
 
 Counts:
 
@@ -925,6 +933,11 @@ Counts:
 | `1e999`, which is `Infinity`, to `null` | affected | [parse.test.ts:274](../../test/parse.test.ts#L274) |
 | `1n`, a bigint, to `1` | affected | [parse.test.ts:275](../../test/parse.test.ts#L275) |
 | Add a comment inside a function in a file under `node_modules` | affected | [parse.test.ts:281](../../test/parse.test.ts#L281) |
+| `{ [a]: 1 }` to `{ 'a': 1 }`, a computed key | affected | [parse.test.ts:307](../../test/parse.test.ts#L307) |
+| `{ 'a-b': 1 }` to `{ ab: 1 }` | affected | [parse.test.ts:308](../../test/parse.test.ts#L308) |
+| `{ 1: 'x' }` to `{ '01': 'x' }` | affected | [parse.test.ts:309](../../test/parse.test.ts#L309) |
+| `{ __proto__: p }` to `{ ['__proto__']: p }`, which sets an own property | affected | [parse.test.ts:310](../../test/parse.test.ts#L310) |
+| `if (a) g();` to `if (a); g();` | affected | [parse.test.ts:311](../../test/parse.test.ts#L311) |
 
 </details>
 

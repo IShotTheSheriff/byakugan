@@ -8,7 +8,7 @@ cases sit under "N more cases".
 
 | Page | Cases | What it covers |
 | --- | --- | --- |
-| [Exports, barrels and code](code.md) | 251 | Unused exports next to used ones, named re-exports, `export *` barrels, imports that run modules, top-level code, declaration order, TypeScript and JSX settings, comments and formatting |
+| [Exports, barrels and code](code.md) | 264 | Unused exports next to used ones, named re-exports, `export *` barrels, imports that run modules, top-level code, declaration order, TypeScript and JSX settings, comments and formatting |
 | [npm packages, lockfiles and resolution](packages.md) | 180 | lodash and ES module packages, files in `node_modules`, lockfile formats, patches, workspace packages, tsconfig paths, imports that do not resolve |
 | [CSS, Sass and Tailwind](styles.md) | 145 | CSS import order, CSS Modules, Sass and Less, `url()`, Tailwind v3 and v4, Tailwind in a workspace, Vite `?raw` and `?url` imports |
 | [Files, renames, deletions and links](files.md) | 121 | Case-only renames, deleted files, computed `import()`, `import.meta.glob`, `fs` reads, `inputs`, git-ignored files, symlinks, submodules |
