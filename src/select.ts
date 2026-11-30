@@ -53,6 +53,7 @@ export interface EachResult {
  * Which of `each` the reasons reach. Walks the graph backwards from each changed fragment, over
  * every node that reached it, not only the first, up to the roots. A root that is one of `each`
  * is reached, and the walk goes on past it, since another matched file may import it; any other root (a config entry, an input, a tracked package version) reaches all.
+ * `reasons` are git mode's `reasons` plus its `entryReasons`.
  */
 export const entriesReaching = (graph: UsageGraph, reasons: AffectedReason[], each: string[], patterns: string[]): EachResult => {
   const eachSet = new Set(each);
@@ -93,6 +94,7 @@ const matchesProjectPath = (graph: UsageGraph, key: string, matches: (path: stri
 const startNodes = (graph: UsageGraph, reason: AffectedReason): string[] | undefined => {
   const vias = graph.fragmentVias.get(reason.key);
   if (vias) return [...vias];
+  if (reason.wantedBy) return reason.wantedBy;
   if (reason.chain.length > 0) return [reason.chain[reason.chain.length - 1]];
   if (reason.kind === 'dependency') {
     const out: string[] = [];

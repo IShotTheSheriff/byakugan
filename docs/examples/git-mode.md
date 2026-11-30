@@ -178,6 +178,23 @@ export const load = (l: string) => import(`../locales/${l}.json`);
 | Edit `src/other/data.json`, which the pattern does not match | selects none | [select.test.ts:322](../../test/select.test.ts#L322) |
 | Edit `src/locales/en.json`, against a manifest | the fingerprints of `x`, `y` and `z` move, `plain` stays the same | [select.test.ts:326](../../test/select.test.ts#L326) |
 
+A change can reach test files by different routes. Each test that would be affected on its own is selected, not only the one on the first route found.
+
+```ts
+// src/utils.ts
+export * from './rate';
+export { Badge as default } from './label'; // label.ts logs when it loads
+// price.test.ts uses rate through price.ts, rate.test.ts imports { rate } from './utils',
+// old.test.ts uses u.oldRate and whole.test.ts the whole namespace of './utils',
+// label.test.ts imports { Badge } from './label', uses-entry.test.ts imports { load } from './entry.test'
+```
+
+| Change | Result | Test |
+| --- | --- | --- |
+| `export const rate` in `rate.ts` loses `export` | selects `price.test.ts`, `rate.test.ts` and `whole.test.ts`, not `old.test.ts` | [select.test.ts:364](../../test/select.test.ts#L364) |
+| `export const load` in `entry.test.ts` loses `export` | selects `entry.test.ts` and `uses-entry.test.ts` | [select.test.ts:369](../../test/select.test.ts#L369) |
+| `utils.ts` drops the re-export of `label.ts`, which still loads through `label.test.ts` | selects `old.test.ts`, `rate.test.ts` and `whole.test.ts`, not `label.test.ts` | [select.test.ts:374](../../test/select.test.ts#L374) |
+
 ## byakugan compare
 
 `byakugan compare <base build dir> <fresh build dir>` lists the files that differ between two build outputs. In a Next.js build it drops the build ID, the encryption key, the checkout path, `cache/` and `trace`, so two builds of the same code match.

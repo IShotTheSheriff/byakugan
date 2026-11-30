@@ -42,6 +42,8 @@ export interface AffectedReason {
   detail: string;
   /** Node ids from an entry down to the changed fragment. Format with `describeNode`. */
   chain: string[];
+  /** For a fragment that is not live: every node that wants it, the end of `chain` among them. `--each` starts from all. */
+  wantedBy?: string[];
 }
 
 export interface IgnoredChange {
@@ -59,6 +61,12 @@ export interface AffectedResult {
   ignored: IgnoredChange[];
   /** Things the graph could not follow, and notes on the comparison. */
   warnings: string[];
+  /**
+   * Changes that leave the app as a whole unaffected but may reach single entries (git mode). A
+   * module that one file stopped importing still runs through another import, which an entry may
+   * not have. `entriesReaching` reads them for `--each`.
+   */
+  entryReasons?: AffectedReason[];
 }
 
 /** `each` adds per-file fingerprints, from `eachFingerprints`, for `affected --each --base-manifest`. */
@@ -187,7 +195,12 @@ interface BaseSide {
  * What changed in which modules a file runs: an import added or removed, or imports reordered.
  * Only imports of modules with side effects count; importing a module that only declares things runs nothing.
  */
-const requestChanges = (graph: UsageGraph, file: string, base: ModuleInfo | undefined, head: ModuleInfo, side: BaseSide): string[] => {
+/**
+ * How the effectful imports of `file` changed. A dropped import of a module that ran code and
+ * still runs through another import leaves the app as it was, so it goes to `elsewhere`, not the
+ * result: an entry that reached the module only through `file` no longer runs it.
+ */
+const requestChanges = (graph: UsageGraph, file: string, base: ModuleInfo | undefined, head: ModuleInfo, side: BaseSide, elsewhere: string[]): string[] => {
   const modularize = graph.resolver.modularize;
   const { changed } = side;
   // A target deleted along with its import: found among the deleted files by the path it resolved to.
@@ -263,6 +276,7 @@ const requestChanges = (graph: UsageGraph, file: string, base: ModuleInfo | unde
     // Nothing to look at: a package that is gone, a virtual module, a target only this change added.
     if (targets === undefined) out.push(`no longer imports ${r.source}, which may have run code`);
     else if (targets.some(t => !graph.isEvaluated(t) && ranCode(t))) out.push(`no longer imports ${r.source}, which ran code`);
+    else if (targets.some(t => ranCode(t))) elsewhere.push(`no longer imports ${r.source}, which ran code and still runs through another import`);
   }
   const order = (list: ModuleRequest[], other: Set<string>) => list.filter(r => other.has(id(r)) && effectful(r)).map(id);
   if (out.length === 0 && order(before, afterIds).join('\n') !== order(after, beforeIds).join('\n')) {
@@ -337,6 +351,7 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
   const warnings = [...graph.warnings];
   if (!exact) warnings.push(`${base} and HEAD have no merge base (a shallow clone?), so changes on ${base} itself count too`);
   const reasons: AffectedReason[] = unresolvedReasons(graph);
+  const entryReasons: AffectedReason[] = [];
   const ignored: IgnoredChange[] = [];
   const isInput = globMatcher(project.inputPatterns, { dot: true });
   const isEntry = globMatcher(project.entryPatterns, { dot: true });
@@ -608,9 +623,10 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
       if (!fragment) {
         // Not live now, but it may have been: a removed export something still imports, an `export` keyword dropped.
         const wanted = graph.wants(file, id, baseModule);
-        if (wanted === undefined) continue;
+        if (wanted.length === 0) continue;
         live = true;
-        reasons.push({ kind: 'source', key: fragmentKey(fileKey, id), detail: headFragments.has(id) ? 'changed' : 'removed', chain: graph.chain(wanted) });
+        const detail = headFragments.has(id) ? 'changed' : 'removed';
+        reasons.push({ kind: 'source', key: fragmentKey(fileKey, id), detail, chain: graph.chain(wanted[0]), wantedBy: wanted });
         continue;
       }
       live = true;
@@ -622,12 +638,16 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
       live = true;
       reasons.push({ kind: 'source', key: raw.key, detail: 'changed (imported with ?raw)', chain: graph.chain(raw.via) });
     }
-    // Only when nothing else in the file counted: reordered bare imports already change `<module>`.
-    if (!live && graph.isEvaluated(file) && head.kind === 'esm') {
-      for (const detail of requestChanges(graph, file, baseModule, head, side)) {
+    // Not when `<module>` counted: reordered bare imports change it, and it reaches every module
+    // that loads this one. Any other fragment may reach fewer, which `--each` would miss.
+    const runs = reasons.some(r => r.key === fragmentKey(fileKey, '<module>'));
+    if (!runs && graph.isEvaluated(file) && head.kind === 'esm') {
+      const elsewhere: string[] = [];
+      for (const detail of requestChanges(graph, file, baseModule, head, side, elsewhere)) {
         live = true;
         reasons.push({ kind: 'source', key: fragmentKey(fileKey, '<imports>'), detail, chain: graph.chain(nodeId('M', file)) });
       }
+      for (const detail of elsewhere) entryReasons.push({ kind: 'source', key: fragmentKey(fileKey, '<imports>'), detail, chain: graph.chain(nodeId('M', file)) });
     }
     if (!live) ignored.push({ path: change.path, fragments: changed });
   }
@@ -651,7 +671,7 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
     }
   }
 
-  return { affected: reasons.length > 0, fingerprint: graph.fingerprint(), base: commit, reasons, ignored, warnings };
+  return { affected: reasons.length > 0, fingerprint: graph.fingerprint(), base: commit, reasons, ignored, warnings, ...(entryReasons.length > 0 ? { entryReasons } : {}) };
 };
 
 /**

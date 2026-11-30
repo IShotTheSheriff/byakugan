@@ -43,8 +43,9 @@ const githubOutput = (values: Record<string, string>) => {
 };
 
 /** Chains in JSON as `describeNode` text, which holds keys, not node ids with absolute paths. */
-const readableChains = <T extends { chain: string[] }>(graph: UsageGraph, items: T[]): T[] =>
-  items.map(item => ({ ...item, chain: item.chain.map(id => describeNode(graph, id)) }));
+/** Chains as text. `wantedBy` holds raw node ids for `--each` and stays out. */
+const readableChains = <T extends { chain: string[]; wantedBy?: string[] }>(graph: UsageGraph, items: T[]): T[] =>
+  items.map(({ wantedBy: _, ...item }) => ({ ...item, chain: item.chain.map(id => describeNode(graph, id)) }) as T);
 
 /** A Markdown table for the job summary page. Cells come from the repository, so `|`, `<` and line breaks are escaped. */
 const stepSummary = (rows: Array<{ app: string; affected: boolean; reason: string }>) => {
@@ -360,9 +361,11 @@ const main = (argv: string[]): number => {
   if (selection && baseManifest && !baseManifest.each) {
     throw new UsageError(`${values['base-manifest'] ?? ''} has no per-file fingerprints`, 'Write it with the same globs: byakugan hash --each <glob> --manifest <file>', command);
   }
-  const result = baseManifest ? affectedSinceManifest(graph, baseManifest) : affectedSinceCommit(graph, values.base as string);
+  // `entryReasons` only feed --each; the app as a whole is unaffected by them.
+  const { entryReasons = [], ...result } = baseManifest ? affectedSinceManifest(graph, baseManifest) : affectedSinceCommit(graph, values.base as string);
   if (selection) {
-    const reached = baseManifest ? eachSinceManifest(graph, selection.each, baseManifest) : entriesReaching(graph, result.reasons, selection.each, values.each ?? []);
+    const reasons = [...result.reasons, ...entryReasons];
+    const reached = baseManifest ? eachSinceManifest(graph, selection.each, baseManifest) : entriesReaching(graph, reasons, selection.each, values.each ?? []);
     githubOutput({ affected: String(reached.files.length > 0), each: JSON.stringify(reached.files) });
     if (values.json) console.log(JSON.stringify({ ...result, reasons: readableChains(graph, result.reasons), affected: reached.files.length > 0, all: reached.all, each: reached.files }, null, 2));
     else {
