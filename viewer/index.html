@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>byakugan explain</title>
+<style>
+/* The look is the thread tree of Kimiko: dark dotted canvas, hue-tinted cards, a focus card with
+   its branches to the right, curved wires between them. */
+:root {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --popover: oklch(0.205 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.muted { color: var(--muted-foreground); }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.mono { font-family: var(--mono); }
+.grow { flex: 1 1 0; min-width: 0; }
+
+@property --tree-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tree-root {
+  position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0;
+  background-image: radial-gradient(oklch(1 0 0 / 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.bar { position: relative; z-index: 10; display: flex; align-items: center; gap: 4px; padding: 12px 16px 4px; font-size: 12px; }
+.crumb { max-width: 176px; border-radius: 4px; padding: 2px 4px; color: var(--muted-foreground); transition: color 0.15s; }
+.crumb:hover, .crumb.here { color: var(--foreground); }
+.crumb.here { font-weight: 500; }
+.sep { color: oklch(0.708 0 0 / 0.6); flex: none; }
+.verdict { margin-left: 8px; flex: none; }
+.search { position: relative; flex: none; }
+.search input {
+  width: 220px; border-radius: 0.6rem; border: 1px solid oklch(1 0 0 / 0.14); background: oklch(1 0 0 / 0.06);
+  padding: 0.3rem 0.6rem; font: inherit; font-size: 12px; color: var(--foreground); outline: none;
+}
+.search input:focus { border-color: oklch(1 0 0 / 0.35); }
+.results, .tree-help, .importers {
+  position: absolute; z-index: 20; border-radius: 12px; border: 1px solid var(--border);
+  background: oklch(0.205 0 0 / 0.95); backdrop-filter: blur(8px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.4);
+  font-size: 12px; animation: pop-in 0.18s ease-out;
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.results { top: 34px; right: 0; width: 420px; max-height: 60vh; overflow-y: auto; padding: 4px; }
+.result { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: start; border-radius: 8px; padding: 6px 8px; }
+.result:hover, .result.on { background: oklch(1 0 0 / 0.08); }
+.tree-help { top: 44px; right: 16px; width: 300px; padding: 14px; }
+.tree-help .legend { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.tree-help .legend span.row { display: flex; align-items: center; gap: 8px; }
+.tree-help .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; border-top: 1px solid var(--border); padding-top: 8px; color: var(--muted-foreground); }
+.tree-help kbd { font-family: inherit; color: var(--foreground); white-space: nowrap; }
+.icon { border-radius: 999px; padding: 4px; color: var(--muted-foreground); transition: color 0.15s; display: inline-flex; }
+.icon:hover, .icon.on { color: var(--foreground); }
+
+.stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.stage.narrow { overflow-x: hidden; overflow-y: auto; }
+.canvas { position: relative; width: 100%; height: 100%; }
+svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.tree-card {
+  position: absolute; top: 0; left: 0; cursor: pointer; border-radius: 18px; border: 1px solid; text-align: start; outline: none; user-select: none;
+  will-change: transform;
+  background: oklch(0.225 var(--c) var(--h));
+  border-color: oklch(0.62 calc(var(--c) * 2.2) var(--h) / 0.32);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 24px -12px oklch(0 0 0 / 0.6);
+  transition: background-color 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.tree-card.dashed { border-style: dashed; }
+.tree-card[data-role="peek"] { border-radius: 14px; }
+.tree-card[data-role="up"], .tree-card[data-role="peek"] { background: oklch(0.2 calc(var(--c) * 0.7) var(--h)); }
+.tree-card[data-role="focus"] {
+  cursor: default;
+  background: oklch(0.255 calc(var(--c) * 1.25) var(--h));
+  border-color: oklch(0.7 calc(var(--c) * 2.6) var(--h) / 0.55);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 18px 50px -18px oklch(0.6 calc(var(--c) * 3.2) var(--h) / 0.4);
+}
+.tree-card:not([data-role="focus"]):not([data-role="note"]):hover, .tree-sel {
+  background: oklch(0.275 calc(var(--c) * 1.3) var(--h));
+  border-color: oklch(0.78 calc(var(--c) * 2.8) var(--h) / 0.75);
+}
+.tree-sel { box-shadow: 0 0 0 1px oklch(0.78 calc(var(--c) * 2.4) var(--h) / 0.35), 0 10px 30px -12px oklch(0.6 calc(var(--c) * 3.2) var(--h) / 0.5); }
+.tree-asks { border-color: oklch(0.82 0.15 85 / 0.75); box-shadow: 0 0 0 1px oklch(0.82 0.15 85 / 0.22), 0 0 26px -6px oklch(0.82 0.15 85 / 0.4); }
+.tree-card[data-role="note"] {
+  pointer-events: none; overflow: hidden; border-style: dashed; border-color: oklch(1 0 0 / 0.1); background: oklch(1 0 0 / 0.03);
+  box-shadow: none; padding: 12px 14px;
+}
+.inner { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; justify-content: center; gap: 4px; padding: 0 14px; }
+.tree-card[data-role="focus"] .inner { justify-content: flex-start; gap: 8px; padding: 16px; }
+.tree-card[data-role="peek"] .inner { padding: 0 12px; }
+.dim { opacity: 0.55; }
+.row { display: flex; align-items: center; gap: 8px; }
+.label { font-size: 10px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted-foreground); }
+.title-focus { font-weight: 600; font-size: 20px; line-height: 1.25; }
+.title-focus.long { font-size: 15px; line-height: 1.375; -webkit-line-clamp: 2; word-break: break-all; }
+.title-kid { font-weight: 500; font-size: 13.5px; }
+.sub { font-size: 12px; color: var(--muted-foreground); }
+.sub13 { font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+.chev { flex: none; color: var(--muted-foreground); transition: transform 0.15s; }
+.tree-card:hover .chev { transform: translateX(2px); }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; border: 1px solid; font-weight: 500; font-variant-numeric: tabular-nums; flex: none; padding: 0 8px; font-size: 11px; line-height: 20px; }
+.pill.small { padding: 0 6px; font-size: 10px; line-height: 16px; }
+.pill.amber { border-color: rgb(251 191 36 / 0.4); background: rgb(251 191 36 / 0.15); color: #fde68a; }
+.pill.sky { border-color: rgb(56 189 248 / 0.4); background: rgb(56 189 248 / 0.15); color: #bae6fd; }
+.pill.emerald { border-color: rgb(52 211 153 / 0.4); background: rgb(52 211 153 / 0.15); color: #a7f3d0; }
+.tree-act {
+  display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 0.6rem; border: 1px solid oklch(1 0 0 / 0.14);
+  background: oklch(1 0 0 / 0.06); padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 500; color: var(--foreground);
+  transition: background-color 0.15s, transform 0.15s;
+}
+.tree-act:hover { background: oklch(1 0 0 / 0.14); }
+.tree-act:active { transform: scale(0.96); }
+.importers { left: 16px; right: 16px; top: calc(100% + 8px); max-height: 260px; overflow-y: auto; padding: 4px; cursor: default; }
+.note-line { font-size: 12px; line-height: 1.45; color: oklch(0.985 0 0 / 0.8); word-break: break-all; }
+
+.tree-wire { stroke: oklch(0.85 0 0 / 0.26); stroke-width: 1.5; stroke-linecap: round; fill: none; transition: stroke 0.18s, stroke-width 0.18s; }
+.tree-wire-pick { stroke: oklch(0.97 0 0 / 0.85); stroke-width: 2; }
+.tree-wire-hot { stroke: oklch(0.82 0.15 85 / 0.85); stroke-dasharray: 5 7; animation: tree-flow 0.9s linear infinite; }
+.tree-tip { fill: oklch(0.9 0 0 / 0.6); }
+@keyframes tree-flow { to { stroke-dashoffset: -24; } }
+.tree-glow {
+  position: absolute; pointer-events: none; width: 640px; height: 520px;
+  background: radial-gradient(closest-side, oklch(0.62 calc(var(--c) * 3.4) var(--h) / 0.17), transparent);
+  transition: left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: var(--muted-foreground); text-align: center; padding: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .tree-wire-hot { animation: none; }
+  .tree-glow { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="tree-root">
+  <div class="bar">
+    <div id="crumbs" class="row grow" style="gap:4px"></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Find a file, export or change  /" autocomplete="off" spellcheck="false">
+      <div id="results" class="results" hidden></div>
+    </div>
+    <button id="helpBtn" class="icon" aria-label="How to read the tree">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+    </button>
+  </div>
+  <div id="help" class="tree-help" hidden>
+    <div class="legend">
+      <span class="row"><span class="pill amber">Δ2</span> changes at or below this node</span>
+      <span class="row"><span class="pill sky">↘3</span> reached from 3 places, the tree shows the first</span>
+      <span class="row"><span class="pill emerald">live</span> code that counts in the fingerprint</span>
+    </div>
+    <div class="keys">
+      <kbd>↑ ↓</kbd><span>pick a branch</span>
+      <kbd>→ Enter</kbd><span>go into the branch, or to the change</span>
+      <kbd>← Esc</kbd><span>one level up</span>
+      <kbd>/</kbd><span>search</span>
+    </div>
+  </div>
+  <div id="stage" class="stage">
+    <div id="canvas" class="canvas">
+      <div id="glow" class="tree-glow" hidden></div>
+      <svg id="wires" class="wires">
+        <defs>
+          <marker id="tree-tip" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L7,4 L1,7 Z" class="tree-tip"/></marker>
+        </defs>
+      </svg>
+      <div id="empty" class="empty">Drawing the tree…</div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+
+/* ---------- small DOM helpers. Every string from the file goes through textContent. ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const svgEl = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/* ---------- the model: the explain file as a tree of view nodes ---------- */
+const KIND_LABEL = { entry: 'Entry', input: 'Input', module: 'Runs', export: 'Export', binding: 'Declaration', 'type-export': 'Type export', 'type-binding': 'Type', pattern: 'import() pattern' };
+
+const hash = text => {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return Math.abs(h);
+};
+
+function build(E) {
+  const fileKey = i => E.files[i].key;
+  // One hue per package, or per directory three levels deep, so neighbours in the code look alike.
+  const hueOf = file => {
+    const f = E.files[file];
+    const group = f.package ?? f.key.split('/').slice(0, -1).slice(0, 3).join('/');
+    // Amber means a change, so files keep away from it: 120 to 420 degrees, which leaves out 60 to 120.
+    return (120 + (hash(group) % 300)) % 360;
+  };
+  const base = key => key.slice(key.lastIndexOf('/') + 1);
+  const inApp = key => (E.app !== '.' && key.startsWith(`${E.app}/`) ? key.slice(E.app.length + 1) : key);
+
+  const kidsOf = E.nodes.map(() => []);
+  E.nodes.forEach((n, i) => { if (n.parent !== undefined) kidsOf[n.parent].push(i); });
+  const importers = E.nodes.map(() => []);
+  for (const [from, to] of E.edges) importers[to].push(from);
+  const fragsOf = E.nodes.map(() => []);
+  for (const f of E.fragments) for (const v of f.via) fragsOf[v].push(f);
+
+  const reasons = E.affected ? E.affected.reasons : [];
+  const through = new Map(); // node index -> reasons whose chain passes it
+  const endsAt = new Map(); // node index -> reasons that end there
+  reasons.forEach(r => {
+    for (const i of r.chain) through.set(i, (through.get(i) ?? 0) + 1);
+    const last = r.chain[r.chain.length - 1];
+    if (last !== undefined) endsAt.set(last, [...(endsAt.get(last) ?? []), r]);
+  });
+
+  const byKey = new Map();
+  const byIdx = new Map();
+  const mk = (key, kind, up, extra) => {
+    const v = { key, kind, up, kids: [], hue: null, title: '', label: '', sub: '', changes: 0, all: 0, ...extra };
+    byKey.set(key, v);
+    return v;
+  };
+
+  // `file › name` followed only by that file's own binding or module says the same thing twice.
+  const merged = i => {
+    const n = E.nodes[i];
+    if (n.kind !== 'export' && n.kind !== 'type-export') return i;
+    if (kidsOf[i].length !== 1 || endsAt.has(i)) return i;
+    const only = E.nodes[kidsOf[i][0]];
+    return only.file === n.file && ['binding', 'module', 'type-binding'].includes(only.kind) ? kidsOf[i][0] : i;
+  };
+
+  const describe = (i, v) => {
+    const n = E.nodes[i];
+    const key = fileKey(n.file);
+    const line = fragsOf[i].find(f => f.line !== undefined)?.line;
+    v.hue = hueOf(n.file);
+    v.where = line === undefined ? key : `${key}:${line}`;
+    v.sub = v.where;
+    v.label = KIND_LABEL[n.kind] ?? n.kind;
+    if (n.kind === 'entry' || n.kind === 'input' || n.kind === 'pattern') {
+      // Entries are told apart by their place in the app: `app/page.tsx`, `app/dashboard/page.tsx`.
+      v.title = inApp(key);
+      v.sub = key;
+    } else if (n.kind === 'module') {
+      v.title = base(key);
+      v.sub = key;
+    } else if (n.name === '*') v.title = `${base(key)} › all exports`;
+    else v.title = n.name ?? base(key);
+    if (n.source !== undefined) v.label = `${n.typeImport ? 'Type import' : 'Import'} from "${n.source}"`;
+    if (n.missing) v.label += ' · not found';
+    v.fragments = fragsOf[i];
+    v.importers = importers[i];
+    v.ends = endsAt.get(i) ?? [];
+    v.changes = through.get(i) ?? 0;
+  };
+
+  // Built with a stack: an import chain can be thousands of nodes deep.
+  const node = (i, up) => {
+    const top = mk(`n${i}`, 'node', up, { idx: i });
+    const stack = [top];
+    while (stack.length) {
+      const v = stack.pop();
+      byIdx.set(v.idx, v);
+      describe(v.idx, v);
+      for (const raw of kidsOf[v.idx]) {
+        const k = merged(raw);
+        const kid = mk(`n${k}`, 'node', v, { idx: k });
+        if (k !== raw) byIdx.set(raw, kid);
+        v.kids.push(kid);
+        stack.push(kid);
+      }
+    }
+    return top;
+  };
+
+  const entries = E.roots.filter(i => E.nodes[i].kind === 'entry');
+  const inputs = E.roots.filter(i => E.nodes[i].kind !== 'entry');
+  const root = mk('', 'app', null, {
+    title: E.app === '.' ? 'app' : E.app,
+    label: 'App',
+    sub: [E.framework, `${E.mode} mode`, plural(entries.length, 'entry', 'entries'), plural(E.fragments.length, 'live fragment', 'live fragments')].join(' · '),
+  });
+
+  if (reasons.length) {
+    const box = mk('g/changes', 'group', root, { title: 'Changes', label: 'Compared with the base', hue: 85, changes: reasons.length });
+    reasons.forEach((r, i) => {
+      box.kids.push(mk(`c${i}`, 'change', box, { title: r.key, label: r.kind, sub: r.detail, hue: 85, reason: r, changes: 1, target: r.chain[r.chain.length - 1] }));
+    });
+    box.sub = plural(reasons.length, 'change reaches the app', 'changes reach the app');
+    root.kids.push(box);
+  }
+  for (const i of entries) root.kids.push(node(i, root));
+  if (inputs.length) {
+    const box = mk('g/inputs', 'group', root, { title: 'Inputs', label: 'Read without an import', dashed: true });
+    for (const i of inputs) box.kids.push(node(i, box));
+    box.sub = plural(inputs.length, 'file or package version', 'files and package versions');
+    root.kids.push(box);
+  }
+
+  // Sizes bottom up, then order: branches with changes first, then the bigger ones.
+  const order = [];
+  const walk = [root];
+  while (walk.length) {
+    const v = walk.pop();
+    order.push(v);
+    for (const k of v.kids) walk.push(k);
+  }
+  for (let i = order.length - 1; i >= 0; i--) {
+    const v = order[i];
+    v.all = v.kids.reduce((n, k) => n + 1 + k.all, 0);
+    if (v.kind === 'group' && v.key === 'g/inputs') v.changes = v.kids.reduce((n, k) => n + k.changes, 0);
+  }
+  root.changes = reasons.length;
+  for (const v of order) {
+    if (v.key === 'g/changes') continue;
+    const rank = k => (k.key === 'g/changes' ? 0 : k.key === 'g/inputs' ? 2 : 1);
+    v.kids.sort((a, b) => rank(a) - rank(b) || b.changes - a.changes || Number(b.kids.length > 0) - Number(a.kids.length > 0) || a.title.localeCompare(b.title));
+  }
+  return { root, byKey, byIdx, order };
+}
+
+/* ---------- layout: the same scene Kimiko draws ---------- */
+const KID_H = 80;
+const NOTE = 'note:';
+
+function layout(focus, sel, W, H, scroll) {
+  const items = [];
+  const edges = [];
+  const n = focus.kids.length;
+  if (W < 820) {
+    const fh = 172;
+    items.push({ key: focus.key, node: focus, role: 'focus', rect: { x: 14, y: 12, w: W - 28, h: fh, o: 1 }, index: 0 });
+    focus.kids.forEach((k, i) => {
+      items.push({ key: k.key, node: k, role: 'kid', rect: { x: 44, y: 12 + fh + 20 + i * (KID_H + 10), w: W - 58, h: KID_H, o: 1 }, index: i });
+      edges.push([focus.key, k.key]);
+    });
+    return { items, edges, max: 0, narrow: true, height: 12 + fh + 20 + n * (KID_H + 10) + 24 };
+  }
+  const pad = 28;
+  const showUp = W >= 1080 && !!focus.up;
+  const fx = showUp ? pad + 190 + 64 : pad;
+  const fw = 320;
+  const fh = 184;
+  const fy = H / 2 - fh / 2;
+  if (showUp) {
+    items.push({ key: focus.up.key, node: focus.up, role: 'up', rect: { x: pad, y: H / 2 - 29, w: 190, h: 58, o: 1 }, index: 0 });
+    edges.push([focus.up.key, focus.key]);
+  }
+  items.push({ key: focus.key, node: focus, role: 'focus', rect: { x: fx, y: fy, w: fw, h: fh, o: 1 }, index: 0 });
+  const kx = fx + fw + 88;
+  const peekOn = W >= 1380;
+  const kw = Math.max(280, Math.min(420, W - kx - pad - (peekOn ? 300 : 0)));
+  const gap = 12;
+  const total = n * KID_H + Math.max(0, n - 1) * gap;
+  const room = H - 48;
+  const max = Math.max(0, total - room);
+  const top = total <= room ? H / 2 - total / 2 : 24 - Math.min(scroll, max);
+  focus.kids.forEach((k, i) => {
+    const y = top + i * (KID_H + gap);
+    // A branch with thousands of leaves keeps only the cards near the window in the page.
+    if (y < -3 * H || y > 4 * H) return;
+    items.push({ key: k.key, node: k, role: 'kid', rect: { x: kx, y, w: kw, h: KID_H, o: 1 }, index: i });
+    edges.push([focus.key, k.key]);
+  });
+  const chosen = focus.kids[sel];
+  if (peekOn && chosen) {
+    const px = kx + kw + 64;
+    const pw = Math.min(250, W - px - pad);
+    const cy = top + sel * (KID_H + gap) + KID_H / 2;
+    if (chosen.kids.length) {
+      const list = chosen.kids.slice(0, 7);
+      const ph = 32;
+      const th = list.length * ph + (list.length - 1) * 8;
+      const py = Math.max(16, Math.min(H - 16 - th, cy - th / 2));
+      list.forEach((g, i) => {
+        items.push({ key: g.key, node: g, role: 'peek', rect: { x: px, y: py + i * (ph + 8), w: pw, h: ph, o: 1 }, index: i });
+        edges.push([chosen.key, g.key]);
+      });
+    } else {
+      const nh = 148;
+      items.push({ key: NOTE + chosen.key, node: chosen, role: 'note', rect: { x: px, y: Math.max(16, Math.min(H - 16 - nh, cy - nh / 2)), w: pw, h: nh, o: 1 }, index: 0 });
+      edges.push([chosen.key, NOTE + chosen.key]);
+    }
+  }
+  return { items, edges, max, narrow: false, height: H };
+}
+
+function wirePath(a, b, narrow) {
+  if (narrow) {
+    const x1 = a.x + 14;
+    const y1 = a.y + a.h;
+    const y2 = b.y + b.h / 2;
+    return `M${x1},${y1} L${x1},${Math.max(y1, y2 - 14)} Q${x1},${y2} ${b.x - 3},${y2}`;
+  }
+  const x1 = a.x + a.w;
+  const y1 = a.y + a.h / 2;
+  const x2 = b.x - 4;
+  const y2 = b.y + b.h / 2;
+  const dx = Math.max(24, (x2 - x1) * 0.55);
+  return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+}
+
+/* ---------- cards ---------- */
+const chevron = () => {
+  const s = svgEl('svg');
+  s.setAttribute('class', 'chev');
+  s.setAttribute('width', '16');
+  s.setAttribute('height', '16');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '2');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  const p = svgEl('path');
+  p.setAttribute('d', 'm9 18 6-6-6-6');
+  s.append(p);
+  return s;
+};
+
+const badges = (v, small) => {
+  const box = el('span', 'row');
+  box.style.gap = '4px';
+  box.style.flex = 'none';
+  const cls = small ? ' small' : '';
+  if (v.changes > 0) box.append(Object.assign(el('span', `pill amber${cls}`, `Δ${v.changes}`), { title: 'Changes at or below this node' }));
+  if (v.importers && v.importers.length > 1) box.append(Object.assign(el('span', `pill sky${cls}`, `↘${v.importers.length}`), { title: 'Reached from this many places. The tree shows the first.' }));
+  if (!small && v.fragments && v.fragments.length) box.append(Object.assign(el('span', 'pill emerald', 'live'), { title: 'Its code counts in the fingerprint' }));
+  return box;
+};
+
+const countLine = v => {
+  if (v.kind === 'change') return v.sub;
+  if (!v.kids.length) return v.sub;
+  const below = v.all > v.kids.length ? ` · ${plural(v.all, 'node', 'nodes')} below` : '';
+  return `${plural(v.kids.length, 'branch', 'branches')}${below}`;
+};
+
+const noteLines = v => {
+  if (v.kind === 'change') return [['What changed', `${v.reason.kind}: ${v.reason.detail}`], ['Where', v.target === undefined ? 'It has no place in the graph: it counts for the whole app.' : 'Press Enter to go to it in the tree.']];
+  const out = [[v.label, v.where]];
+  for (const f of (v.fragments ?? []).slice(0, 2)) out.push(['Fragment', `${f.key}  ${f.hash}`]);
+  if (v.importers && v.importers.length > 1) out.push(['Reached from', plural(v.importers.length, 'place', 'places')]);
+  return out;
+};
+
+function fillCard(card, item, state) {
+  const { node: v, role } = item;
+  card.replaceChildren();
+  card.dataset.role = role;
+  card.style.setProperty('--h', String(v.hue ?? 260));
+  card.style.setProperty('--c', v.hue == null || v.dashed ? '0.012' : '0.045');
+  card.className = 'tree-card' + (v.dashed ? ' dashed' : '') + (role === 'kid' && state.selected ? ' tree-sel' : '') + (role !== 'peek' && role !== 'note' && (v.kind === 'change' || (v.ends && v.ends.length)) ? ' tree-asks' : '');
+  if (role === 'note') {
+    for (const [label, text] of noteLines(v)) {
+      card.append(el('div', 'label', label));
+      const line = el('div', 'note-line mono clamp', text);
+      line.style.webkitLineClamp = '2';
+      line.style.marginBottom = '6px';
+      card.append(line);
+    }
+    return;
+  }
+  const inner = el('div', 'inner');
+  card.append(inner);
+  if (role === 'focus') {
+    const head = el('div');
+    head.append(el('div', 'label truncate', v.label));
+    const long = v.kind === 'change' || v.title.length > 22;
+    head.append(el('div', `title-focus ${long ? 'long clamp' : 'truncate'}`, v.title));
+    inner.append(head);
+    const sub = el('div', 'sub13 clamp' + (v.kind === 'node' ? ' mono' : ''), v.kind === 'node' ? v.where : v.sub);
+    sub.style.webkitLineClamp = '2';
+    if (v.kind === 'node') sub.style.wordBreak = 'break-all';
+    if (v.kind === 'node') sub.style.fontSize = '12px';
+    inner.append(sub);
+    if (v.kind === 'node' && v.kids.length) inner.append(el('div', 'sub', countLine(v)));
+    if (v.kind === 'app') inner.append(el('div', 'sub mono truncate', state.fingerprint));
+    const foot = el('div', 'row');
+    foot.style.marginTop = 'auto';
+    foot.append(badges(v, false), el('span', 'grow'));
+    if (v.importers && v.importers.length > 1) {
+      const b = el('button', 'tree-act', `${v.importers.length} importers`);
+      b.title = 'Every node that asks for this one';
+      b.onclick = e => (e.stopPropagation(), state.onImporters());
+      foot.append(b);
+    }
+    if (v.kind === 'node') {
+      const b = el('button', 'tree-act', 'Copy path');
+      b.onclick = e => {
+        e.stopPropagation();
+        navigator.clipboard?.writeText(v.where).then(() => {
+          b.textContent = 'Copied';
+          setTimeout(() => (b.textContent = 'Copy path'), 900);
+        });
+      };
+      foot.append(b);
+    }
+    inner.append(foot);
+    if (state.importers) {
+      const list = el('div', 'importers');
+      list.onclick = e => e.stopPropagation();
+      for (const from of v.importers) {
+        const target = state.byIdx.get(from);
+        if (!target) continue;
+        const row = el('button', 'result');
+        row.append(el('span', 'truncate', target.title), el('span', 'sub mono truncate', target.where ?? ''));
+        row.onclick = () => state.jump(target);
+        list.append(row);
+      }
+      card.append(list);
+    }
+    return;
+  }
+  if (role === 'kid') {
+    const top = el('div', 'row');
+    top.append(el('span', 'title-kid truncate grow' + (v.kind === 'node' || v.kind === 'change' ? ' mono' : ''), v.title), badges(v, true));
+    if (v.kids.length || (v.kind === 'change' && v.target !== undefined)) top.append(chevron());
+    const bottom = el('div', 'row sub');
+    bottom.append(el('span', 'truncate grow', v.kind === 'group' ? v.sub : v.kids.length ? `${v.label} · ${countLine(v)}` : v.kind === 'node' ? `${v.label} · ${v.sub}` : countLine(v)));
+    inner.append(top, bottom);
+    return;
+  }
+  const line = el('div', 'row');
+  const text = el('span', 'truncate grow' + (v.kind === 'node' ? ' mono' : ''), v.title);
+  text.style.fontSize = role === 'up' ? '14px' : '12px';
+  if (role === 'up') text.style.fontWeight = '500';
+  line.append(text);
+  if (role === 'up') line.append(badges(v, true));
+  inner.append(line);
+}
+
+/* ---------- the view: state, springs, input ---------- */
+function start(E) {
+  const model = build(E);
+  const stage = $('stage');
+  const canvas = $('canvas');
+  const wiresSvg = $('wires');
+  const glow = $('glow');
+  $('empty').hidden = true;
+  document.title = `${E.app} · byakugan explain`;
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const live = new Map(); // key -> { cur, vx, vy, target, wake, dead, el, item }
+  const wires = new Map(); // key -> { a, b, el }
+  let nav = { focus: model.root, sel: 0, scroll: 0 };
+  let trail = new Set();
+  let last = { focus: null, depth: 0, scroll: 0, narrow: false, h: 0 };
+  let importersOpen = false;
+  let raf = 0;
+  let clock = 0;
+  let scene = null;
+
+  const depth = v => (v && v.up ? 1 + depth(v.up) : 0);
+  const keyOfHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+
+  const setHash = v => {
+    const next = v.key ? `#/${encodeURIComponent(v.key)}` : '#/';
+    if (location.hash !== next) location.hash = next;
+    else route();
+  };
+  /** A node with no branches is shown as the chosen branch of its parent. */
+  const jump = v => setHash(v);
+  const route = () => {
+    const asked = model.byKey.get(keyOfHash()) ?? model.root;
+    const leaf = !asked.kids.length && asked.up ? asked : null;
+    const focus = leaf ? leaf.up : asked;
+    let sel = leaf ? focus.kids.indexOf(leaf) : focus.kids.findIndex(k => trail.has(k.key));
+    if (focus === nav.focus && !leaf) sel = nav.sel;
+    nav = { focus, sel: Math.max(0, sel), scroll: focus === nav.focus ? nav.scroll : 0 };
+    trail = new Set();
+    for (let n = leaf ?? focus; n; n = n.up) trail.add(n.key);
+    importersOpen = false;
+    keepInView();
+    render();
+  };
+
+  const tick = () => {
+    const now = performance.now();
+    const dt = Math.min(1 / 30, Math.max(1 / 240, (now - clock) / 1000));
+    clock = now;
+    const ease = rate => 1 - Math.exp(-dt * rate);
+    let moving = false;
+    for (const [key, l] of live) {
+      if (now >= l.wake) {
+        const c = l.cur;
+        const g = l.target;
+        if (calm) Object.assign(c, g);
+        else {
+          l.vx += ((g.x - c.x) * 230 - l.vx * 27) * dt;
+          l.vy += ((g.y - c.y) * 230 - l.vy * 27) * dt;
+          c.x += l.vx * dt;
+          c.y += l.vy * dt;
+          c.w += (g.w - c.w) * ease(16);
+          c.h += (g.h - c.h) * ease(16);
+          c.o += (g.o - c.o) * ease(l.dead ? 18 : 12);
+        }
+        const far = Math.abs(g.x - c.x) + Math.abs(g.y - c.y) + Math.abs(g.w - c.w) + Math.abs(g.h - c.h) + Math.abs(l.vx) / 40 + Math.abs(l.vy) / 40 > 0.4 || Math.abs(g.o - c.o) > 0.01;
+        if (far) moving = true;
+        else Object.assign(c, g);
+      } else moving = true;
+      if (l.dead && l.cur.o < 0.02) {
+        l.el.remove();
+        live.delete(key);
+        continue;
+      }
+      place(l);
+    }
+    for (const [key, w] of wires) {
+      const a = live.get(w.a);
+      const b = live.get(w.b);
+      if (!a || !b) {
+        w.el.remove();
+        wires.delete(key);
+        continue;
+      }
+      w.el.setAttribute('d', wirePath(a.cur, b.cur, last.narrow));
+      const off = !last.narrow && (b.cur.y + b.cur.h < 0 || b.cur.y > last.h);
+      w.el.style.opacity = String(Math.min(a.cur.o, b.cur.o) * (off ? 0.18 : 1));
+    }
+    raf = moving ? requestAnimationFrame(tick) : 0;
+  };
+
+  const place = l => {
+    l.el.style.transform = `translate3d(${l.cur.x}px,${l.cur.y}px,0)`;
+    l.el.style.width = `${l.cur.w}px`;
+    l.el.style.height = `${l.cur.h}px`;
+    l.el.style.opacity = String(l.cur.o);
+  };
+
+  const pick = v => {
+    if (v.kind === 'change') {
+      const target = v.target === undefined ? undefined : model.byIdx.get(v.target);
+      if (target) jump(target);
+      return;
+    }
+    if (v.kids.length) jump(v);
+  };
+
+  const keepInView = () => {
+    const H = stage.clientHeight;
+    const n = nav.focus.kids.length;
+    const total = n * KID_H + Math.max(0, n - 1) * 12;
+    const max = Math.max(0, total - (H - 48));
+    if (!max) return void (nav.scroll = 0);
+    const top = 24 + nav.sel * (KID_H + 12) - nav.scroll;
+    if (top < 24) nav.scroll = Math.max(0, nav.scroll + top - 24);
+    else if (top + KID_H > H - 24) nav.scroll = Math.min(max, nav.scroll + top + KID_H - H + 24);
+    nav.scroll = Math.min(max, nav.scroll);
+  };
+
+  function render() {
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const { focus } = nav;
+    nav.sel = Math.min(nav.sel, Math.max(0, focus.kids.length - 1));
+    scene = layout(focus, nav.sel, W, H, nav.scroll);
+    stage.classList.toggle('narrow', scene.narrow);
+    canvas.style.height = scene.narrow ? `${scene.height}px` : '100%';
+
+    const now = performance.now();
+    const deeper = depth(focus) >= last.depth;
+    const moved = last.focus !== focus;
+    const dy = moved ? 0 : last.scroll - nav.scroll;
+    const next = new Map(scene.items.map(it => [it.key, it]));
+    const hub = scene.items.find(it => it.role === 'focus')?.rect;
+    const chosen = focus.kids[nav.sel];
+    const chosenRect = chosen ? next.get(chosen.key)?.rect : undefined;
+
+    for (const it of scene.items) {
+      let l = live.get(it.key);
+      if (l) {
+        if (dy && it.role !== 'focus' && it.role !== 'up') l.cur.y += it.rect.y - l.target.y;
+        l.target = it.rect;
+        l.dead = false;
+      } else {
+        const from =
+          it.role === 'kid' && hub
+            ? { x: hub.x + hub.w - 70, y: hub.y + hub.h / 2 - it.rect.h / 2, w: it.rect.w * 0.7, h: it.rect.h, o: 0 }
+            : (it.role === 'peek' || it.role === 'note') && chosenRect
+              ? { x: chosenRect.x + chosenRect.w - 40, y: chosenRect.y + chosenRect.h / 2 - it.rect.h / 2, w: it.rect.w * 0.7, h: it.rect.h, o: 0 }
+              : it.role === 'up'
+                ? { ...it.rect, x: it.rect.x - 60, o: 0 }
+                : { ...it.rect, y: it.rect.y + 14, o: 0 };
+        // Cards that enter far from the window (a long list) skip the stagger.
+        const seen = it.rect.y > -KID_H && it.rect.y < H;
+        const wait = !seen ? 0 : it.role === 'kid' ? Math.min(it.index, 14) * 26 + (moved ? 60 : 0) : it.role === 'peek' ? 40 + it.index * 18 : it.role === 'note' ? 60 : 0;
+        const card = el('div');
+        card.tabIndex = -1;
+        canvas.append(card);
+        l = { cur: seen ? from : { ...it.rect, o: 0 }, vx: 0, vy: 0, target: it.rect, wake: calm ? 0 : now + wait, dead: false, el: card };
+        live.set(it.key, l);
+        place(l);
+      }
+      l.item = it;
+      const selected = it.role === 'kid' && it.index === nav.sel;
+      fillCard(l.el, it, {
+        selected,
+        fingerprint: E.fingerprint,
+        importers: it.role === 'focus' && importersOpen,
+        byIdx: model.byIdx,
+        jump,
+        onImporters: () => ((importersOpen = !importersOpen), render()),
+      });
+      l.el.style.zIndex = it.role === 'focus' && importersOpen ? '5' : '';
+      l.el.onclick = () => (it.role === 'up' ? jump(it.node) : it.role === 'focus' ? undefined : pick(it.node));
+      l.el.onmousemove = () => {
+        if (it.role === 'kid' && it.index !== nav.sel) {
+          nav.sel = it.index;
+          render();
+        }
+      };
+    }
+    for (const [key, l] of live) {
+      if (next.has(key) || l.dead) continue;
+      const role = l.item?.role;
+      const drift = role === 'peek' || role === 'note' ? 0 : deeper ? -46 : 46;
+      l.dead = true;
+      l.wake = 0;
+      l.target = { ...l.cur, x: l.cur.x + (moved ? drift : 0), o: 0 };
+      l.el.style.pointerEvents = 'none';
+    }
+
+    const fresh = new Set();
+    for (const [a, b] of scene.edges) {
+      const key = `${a}>${b}`;
+      fresh.add(key);
+      let w = wires.get(key);
+      if (!w) {
+        w = { a, b, el: svgEl('path') };
+        wiresSvg.append(w.el);
+        wires.set(key, w);
+      }
+      const to = next.get(b)?.node;
+      const hot = !!to && to.changes > 0 && !b.startsWith(NOTE);
+      const picked = !!chosen && (b === chosen.key || a === chosen.key);
+      w.el.setAttribute('class', 'tree-wire' + (picked ? ' tree-wire-pick' : '') + (hot ? ' tree-wire-hot' : ''));
+      if (scene.narrow) w.el.removeAttribute('marker-end');
+      else w.el.setAttribute('marker-end', 'url(#tree-tip)');
+    }
+    for (const [key, w] of wires) if (!fresh.has(key)) w.el.setAttribute('class', 'tree-wire');
+
+    const hubItem = scene.items.find(it => it.role === 'focus');
+    glow.hidden = scene.narrow || !hubItem;
+    if (hubItem) {
+      glow.style.setProperty('--h', String(focus.hue ?? 260));
+      glow.style.setProperty('--c', focus.hue == null ? '0.012' : '0.045');
+      glow.style.left = `${hubItem.rect.x + hubItem.rect.w / 2 - 320}px`;
+      glow.style.top = `${hubItem.rect.y + hubItem.rect.h / 2 - 260}px`;
+    }
+
+    last = { focus, depth: depth(focus), scroll: nav.scroll, narrow: scene.narrow, h: H };
+    crumbs();
+    if (!raf) {
+      clock = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function crumbs() {
+    const box = $('crumbs');
+    box.replaceChildren();
+    const path = [];
+    for (let n = nav.focus; n; n = n.up) path.unshift(n);
+    // A deep chain keeps the root and the last five steps.
+    const shown = path.length > 7 ? [path[0], null, ...path.slice(-5)] : path;
+    shown.forEach((n, i) => {
+      if (i > 0) box.append(el('span', 'sep', '›'));
+      if (!n) return void box.append(el('span', 'muted', '…'));
+      const b = el('button', 'crumb truncate' + (n === nav.focus ? ' here' : ''), n.title);
+      b.onclick = () => jump(n);
+      box.append(b);
+    });
+    if (E.affected) {
+      const pill = el('span', `pill verdict ${E.affected.affected ? 'amber' : 'emerald'}`, E.affected.affected ? 'affected' : 'unaffected');
+      if (E.affected.base) pill.title = `Compared with ${E.affected.base}`;
+      box.append(pill);
+    }
+  }
+
+  /* ---------- search ---------- */
+  const q = $('q');
+  const results = $('results');
+  const corpus = model.order.filter(v => v.kind !== 'app').map(v => ({ v, text: `${v.title} ${v.where ?? v.sub} ${v.label}`.toLowerCase() }));
+  let found = [];
+  let at = 0;
+  const showResults = () => {
+    results.replaceChildren();
+    results.hidden = found.length === 0;
+    found.forEach((v, i) => {
+      const row = el('button', 'result' + (i === at ? ' on' : ''));
+      row.append(el('span', 'truncate mono', v.title), el('span', 'sub truncate', `${v.label} · ${v.where ?? v.sub}`));
+      row.onmousedown = e => (e.preventDefault(), choose(v));
+      results.append(row);
+    });
+  };
+  const choose = v => {
+    q.value = '';
+    found = [];
+    showResults();
+    q.blur();
+    if (v.kind === 'change') jump(v);
+    else jump(v);
+  };
+  q.oninput = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    found = [];
+    at = 0;
+    if (words.length) {
+      for (const c of corpus) {
+        if (!words.every(w => c.text.includes(w))) continue;
+        found.push(c.v);
+        if (found.length === 30) break;
+      }
+    }
+    showResults();
+  };
+  q.onkeydown = e => {
+    if (e.key === 'ArrowDown') at = Math.min(found.length - 1, at + 1);
+    else if (e.key === 'ArrowUp') at = Math.max(0, at - 1);
+    else if (e.key === 'Enter' && found[at]) return void choose(found[at]);
+    else if (e.key === 'Escape') {
+      q.value = '';
+      found = [];
+      q.blur();
+    } else return;
+    e.preventDefault();
+    showResults();
+  };
+  q.onblur = () => setTimeout(() => (results.hidden = true), 120);
+
+  /* ---------- keys, wheel, resize ---------- */
+  const help = $('help');
+  $('helpBtn').onclick = () => {
+    help.hidden = !help.hidden;
+    $('helpBtn').classList.toggle('on', !help.hidden);
+  };
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target === q) return;
+    const { focus } = nav;
+    const n = focus.kids.length;
+    const k = e.key;
+    if (k === 'ArrowDown' || k === 'j') nav.sel = Math.min(n - 1, nav.sel + 1);
+    else if (k === 'ArrowUp' || k === 'k') nav.sel = Math.max(0, nav.sel - 1);
+    else if (k === 'ArrowRight' || k === 'l' || k === 'Enter') {
+      const c = focus.kids[nav.sel];
+      if (c) pick(c);
+    } else if (k === 'ArrowLeft' || k === 'Escape' || k === 'Backspace' || k === 'h') {
+      if (importersOpen) importersOpen = false;
+      else if (focus.up) jump(focus.up);
+    } else if (k === '/') q.focus();
+    else if (k === '?') $('helpBtn').click();
+    else return;
+    e.preventDefault();
+    keepInView();
+    render();
+  });
+  stage.addEventListener('wheel', e => {
+    if (!scene || scene.narrow || !scene.max) return;
+    nav.scroll = Math.max(0, Math.min(scene.max, nav.scroll + e.deltaY));
+    render();
+  }, { passive: true });
+  new ResizeObserver(() => render()).observe(stage);
+  addEventListener('hashchange', route);
+  route();
+}
+
+/* ---------- loading: the file `byakugan view` serves, or one the reader picks ---------- */
+const fail = message => {
+  const box = $('empty');
+  box.hidden = false;
+  box.replaceChildren(el('div', '', message));
+  const input = el('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = () => input.files[0]?.text().then(text => open(text));
+  box.append(el('div', 'sub', 'Open a file written with --explain:'), input);
+};
+const open = text => {
+  let E;
+  try {
+    E = JSON.parse(text);
+  } catch {
+    return fail('That file is not JSON.');
+  }
+  if (!E || !Array.isArray(E.nodes) || !Array.isArray(E.edges) || !Array.isArray(E.fragments) || !Array.isArray(E.roots)) return fail('That is not a byakugan explain file.');
+  if (E.version !== 1) return fail(`This viewer reads format 1 and the file has format ${E.version}.`);
+  start(E);
+};
+fetch('explain.json')
+  .then(r => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+  .then(open)
+  .catch(() => fail('No explain file here.'));
+</script>
+</body>
+</html>

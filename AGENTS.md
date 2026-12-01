@@ -81,6 +81,17 @@ docs/limits.md its limits; read both first.
   file keys, never absolute. Names the walk asked for and never entered
   (locals, globals) stay out unless a reason names one. A change to the shape
   bumps `EXPLAIN_VERSION`; docs/commands.md has the field table.
+- `src/view.ts`, `viewer/index.html`: `byakugan view <file>`, a server on
+  127.0.0.1 for one explain file, and the page that draws it. The page is one
+  file with inline CSS and JavaScript, no build step and no dependency, and
+  it ships in the npm package. Its look copies the thread tree of Kimiko
+  (`web/src/tree.tsx` and the `.tree-*` rules there): keep the two alike.
+  `build()` turns the file into view nodes, `layout()` places the focus card,
+  its branches and the peek column, and the rest is springs and input. Every
+  string from the file is written with `textContent`, never as HTML, and the
+  page loads nothing from another origin; test/view.test.ts checks both and
+  runs `build()` in `node:vm`. A new `EXPLAIN_VERSION` needs the page's
+  version check changed too.
 - `src/cli.ts`: argument parsing and the commands. A usage mistake throws
   `UsageError` with a `hint`, and the last lines of the file print every error
   as `byakugan: error: …` plus `hint:` and `help:`, or as JSON with `--json`.
