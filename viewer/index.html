@@ -947,6 +947,9 @@ const link = (cls, text, href, outside) => {
 
 function showRuns(runs, current) {
   $('empty').hidden = true;
+  // Search and the legend belong to a tree, and the list has none.
+  $('q').parentElement.hidden = true;
+  $('helpBtn').hidden = true;
   document.title = 'Runs · byakugan explain';
   const box = el('div', 'runs');
   const list = el('div', 'runs-list');
