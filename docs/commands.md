@@ -306,7 +306,9 @@ Each run goes to its own directory under `tmp/byakugan` at the repository
 root, with `byakugan-run.json` saying where it came from, and the page links
 back to the pull request and the run. A run downloaded before is not
 downloaded again. `byakugan view` with no argument lists every saved run and
-its apps. A directory you fill yourself with `--explain tmp/byakugan/<name>`
+its apps, each marked `affected` with its count of changes, or `unaffected`,
+affected apps first. The verdicts are read from the files once and kept in
+`byakugan-verdicts.json` beside them. A directory you fill yourself with `--explain tmp/byakugan/<name>`
 shows up in the list too. `tmp/byakugan` holds a `.gitignore` of its own, so
 git ignores it. `--artifact <name>` reads an artifact with another name.
 
@@ -321,9 +323,16 @@ file that runs, an export, an import binding or a declaration. The card in the
 middle is where you are, its branches are on the right, and the next level
 shows beside the branch you point at.
 
-- An amber `Δ2` counts the changes at or below a node, and the wires that lead
-  to a change are dashed amber. From the root, follow them to see which entry a
-  change reaches. Enter on a change in the list jumps to the changed declaration.
+- Colour means a change. An amber card lies on the way to one, an amber `Δ2`
+  counts the changes at or below it, and the wires that lead to a change are
+  dashed amber. Every other card is grey. From the root, follow the amber to
+  see which entry a change reaches. Enter on a change in the list jumps to the
+  changed declaration.
+- The changes list also shows, dashed and grey, the files the run changed that
+  the app does not use. They explain an `unaffected` verdict.
+- Most nodes have a single branch. Such a run of nodes is one card that says
+  `→ 4 steps → <where it ends>`, and Enter goes to its end. Going up skips the
+  same steps, and the breadcrumbs leave them out. Search still finds them.
 - A blue `↘3` means three nodes ask for this one. The tree shows it under the
   first. The `importers` button on its card lists all of them.
 - Arrow keys or `h` `j` `k` `l` move, `/` searches files, exports and changes.

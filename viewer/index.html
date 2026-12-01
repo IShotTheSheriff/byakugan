@@ -144,13 +144,18 @@ a.crumb, a.tree-act { text-decoration: none; }
 .runs-list { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .runs-head { display: flex; align-items: baseline; gap: 12px; margin: 8px 4px 4px; }
 .run-card {
-  --c: 0.02; border-radius: 18px; border: 1px solid; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+  --c: 0.012; border-radius: 18px; border: 1px solid; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
   background: oklch(0.225 var(--c) var(--h)); border-color: oklch(0.62 calc(var(--c) * 2.2) var(--h) / 0.32);
   box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 24px -12px oklch(0 0 0 / 0.6);
 }
 .run-card.here { border-color: oklch(0.78 calc(var(--c) * 2.8) var(--h) / 0.75); background: oklch(0.255 calc(var(--c) * 1.25) var(--h)); }
 .run-apps { display: flex; flex-wrap: wrap; gap: 6px; }
 .run-apps a { font-family: var(--mono); }
+/* The springs own a card's opacity, so a grey card fades its content and dashes its border. */
+.quiet, .tree-card.quiet .inner { opacity: 0.5; }
+.tree-card.quiet { border-style: dashed; background: oklch(0.18 0 0); }
+.quiet:hover, .tree-card.quiet:hover .inner, .tree-card.quiet.tree-sel .inner { opacity: 0.85; }
+.run-apps .pill { margin-left: 2px; }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: var(--muted-foreground); text-align: center; padding: 24px; }
 @media (prefers-reduced-motion: reduce) {
   .tree-wire-hot { animation: none; }
@@ -175,9 +180,11 @@ a.crumb, a.tree-act { text-decoration: none; }
   </div>
   <div id="help" class="tree-help" hidden>
     <div class="legend">
-      <span class="row"><span class="pill amber">Δ2</span> changes at or below this node</span>
+      <span class="row"><span class="pill amber">Δ2</span> changes at or below this node. Only these cards have colour.</span>
       <span class="row"><span class="pill sky">↘3</span> reached from 3 places, the tree shows the first</span>
       <span class="row"><span class="pill emerald">live</span> code that counts in the fingerprint</span>
+      <span class="row"><span class="quiet mono">grey change</span> changed in the run, but this app does not use it</span>
+      <span class="row"><span class="muted">→ 4 steps</span> a chain with one branch at each step, walked in one go</span>
     </div>
     <div class="keys">
       <kbd>↑ ↓</kbd><span>pick a branch</span>
@@ -215,21 +222,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /* ---------- the model: the explain file as a tree of view nodes ---------- */
 const KIND_LABEL = { entry: 'Entry', input: 'Input', module: 'Runs', export: 'Export', binding: 'Declaration', 'type-export': 'Type export', 'type-binding': 'Type', pattern: 'import() pattern' };
 
-const hash = text => {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-  return Math.abs(h);
-};
-
 function build(E) {
   const fileKey = i => E.files[i].key;
-  // One hue per package, or per directory three levels deep, so neighbours in the code look alike.
-  const hueOf = file => {
-    const f = E.files[file];
-    const group = f.package ?? f.key.split('/').slice(0, -1).slice(0, 3).join('/');
-    // Amber means a change, so files keep away from it: 120 to 420 degrees, which leaves out 60 to 120.
-    return (120 + (hash(group) % 300)) % 360;
-  };
   const base = key => key.slice(key.lastIndexOf('/') + 1);
   const inApp = key => (E.app !== '.' && key.startsWith(`${E.app}/`) ? key.slice(E.app.length + 1) : key);
 
@@ -270,7 +264,8 @@ function build(E) {
     const n = E.nodes[i];
     const key = fileKey(n.file);
     const line = fragsOf[i].find(f => f.line !== undefined)?.line;
-    v.hue = hueOf(n.file);
+    // Colour means a change: amber on the way to one, grey everywhere else.
+    v.hue = through.has(i) ? 85 : null;
     v.where = line === undefined ? key : `${key}:${line}`;
     v.sub = v.where;
     v.label = KIND_LABEL[n.kind] ?? n.kind;
@@ -318,12 +313,19 @@ function build(E) {
     sub: [E.framework, `${E.mode} mode`, plural(entries.length, 'entry', 'entries'), plural(E.fragments.length, 'live fragment', 'live fragments')].join(' · '),
   });
 
-  if (reasons.length) {
-    const box = mk('g/changes', 'group', root, { title: 'Changes', label: 'Compared with the base', hue: 85, changes: reasons.length });
+  // Files the run changed that the app does not use stay in the list, grey, so a reader sees them ruled out.
+  const ignored = E.affected && Array.isArray(E.affected.ignored) ? E.affected.ignored : [];
+  if (reasons.length || ignored.length) {
+    const box = mk('g/changes', 'group', root, { title: 'Changes', label: 'Compared with the base', hue: reasons.length ? 85 : null, changes: reasons.length });
     reasons.forEach((r, i) => {
       box.kids.push(mk(`c${i}`, 'change', box, { title: r.key, label: r.kind, sub: r.detail, hue: 85, reason: r, changes: 1, target: r.chain[r.chain.length - 1] }));
     });
-    box.sub = plural(reasons.length, 'change reaches the app', 'changes reach the app');
+    ignored.forEach((c, i) => {
+      const n = Array.isArray(c.fragments) ? c.fragments.length : 0;
+      const sub = n ? `${plural(n, 'changed fragment', 'changed fragments')}, none of them live` : 'not in the graph of this app';
+      box.kids.push(mk(`x${i}`, 'ignored', box, { title: c.path, where: c.path, label: 'Does not reach the app', sub, quiet: true, fragmentKeys: n ? c.fragments : [] }));
+    });
+    box.sub = [reasons.length ? plural(reasons.length, 'change reaches the app', 'changes reach the app') : '', ignored.length ? plural(ignored.length, 'change does not', 'changes do not') : ''].filter(Boolean).join(' · ');
     root.kids.push(box);
   }
   for (const i of entries) root.kids.push(node(i, root));
@@ -353,6 +355,15 @@ function build(E) {
     const rank = k => (k.key === 'g/changes' ? 0 : k.key === 'g/inputs' ? 2 : 1);
     v.kids.sort((a, b) => rank(a) - rank(b) || b.changes - a.changes || Number(b.kids.length > 0) - Number(a.kids.length > 0) || a.title.localeCompare(b.title));
   }
+  // Most nodes have one branch: `page › Button › button.tsx › cx`. Such a node with no change of its own
+  // is a step on the way, and the tree walks the whole chain in one go: `end` is where it stops.
+  for (let i = order.length - 1; i >= 0; i--) {
+    const v = order[i];
+    // A chain stops above a leaf, so it lands on a node that shows the leaf beside it.
+    v.pass = v.kind === 'node' && v.kids.length === 1 && v.kids[0].kids.length > 0 && !v.ends.length;
+    v.end = v.pass ? v.kids[0].end : v;
+    v.hops = v.pass ? v.kids[0].hops + 1 : 0;
+  }
   return { root, byKey, byIdx, order };
 }
 
@@ -360,28 +371,31 @@ function build(E) {
 const KID_H = 80;
 const NOTE = 'note:';
 
-function layout(focus, sel, W, H, scroll) {
+/** `up` is the card left of the focus: the nearest node above that is not a step of a chain. */
+function layout(focus, sel, W, H, scroll, up) {
   const items = [];
   const edges = [];
-  const n = focus.kids.length;
+  const kids = focus.kids;
+  const n = kids.length;
   if (W < 820) {
     const fh = 172;
+    const ky = 12 + fh + 20;
     items.push({ key: focus.key, node: focus, role: 'focus', rect: { x: 14, y: 12, w: W - 28, h: fh, o: 1 }, index: 0 });
-    focus.kids.forEach((k, i) => {
-      items.push({ key: k.key, node: k, role: 'kid', rect: { x: 44, y: 12 + fh + 20 + i * (KID_H + 10), w: W - 58, h: KID_H, o: 1 }, index: i });
+    kids.forEach((k, i) => {
+      items.push({ key: k.key, node: k, role: 'kid', rect: { x: 44, y: ky + i * (KID_H + 10), w: W - 58, h: KID_H, o: 1 }, index: i });
       edges.push([focus.key, k.key]);
     });
-    return { items, edges, max: 0, narrow: true, height: 12 + fh + 20 + n * (KID_H + 10) + 24 };
+    return { items, edges, max: 0, narrow: true, height: ky + n * (KID_H + 10) + 24 };
   }
   const pad = 28;
-  const showUp = W >= 1080 && !!focus.up;
+  const showUp = W >= 1080 && !!up;
   const fx = showUp ? pad + 190 + 64 : pad;
   const fw = 320;
   const fh = 184;
   const fy = H / 2 - fh / 2;
   if (showUp) {
-    items.push({ key: focus.up.key, node: focus.up, role: 'up', rect: { x: pad, y: H / 2 - 29, w: 190, h: 58, o: 1 }, index: 0 });
-    edges.push([focus.up.key, focus.key]);
+    items.push({ key: up.key, node: up, role: 'up', rect: { x: pad, y: H / 2 - 29, w: 190, h: 58, o: 1 }, index: 0 });
+    edges.push([up.key, focus.key]);
   }
   items.push({ key: focus.key, node: focus, role: 'focus', rect: { x: fx, y: fy, w: fw, h: fh, o: 1 }, index: 0 });
   const kx = fx + fw + 88;
@@ -392,20 +406,22 @@ function layout(focus, sel, W, H, scroll) {
   const room = H - 48;
   const max = Math.max(0, total - room);
   const top = total <= room ? H / 2 - total / 2 : 24 - Math.min(scroll, max);
-  focus.kids.forEach((k, i) => {
+  kids.forEach((k, i) => {
     const y = top + i * (KID_H + gap);
     // A branch with thousands of leaves keeps only the cards near the window in the page.
     if (y < -3 * H || y > 4 * H) return;
     items.push({ key: k.key, node: k, role: 'kid', rect: { x: kx, y, w: kw, h: KID_H, o: 1 }, index: i });
     edges.push([focus.key, k.key]);
   });
-  const chosen = focus.kids[sel];
+  const chosen = kids[sel];
   if (peekOn && chosen) {
     const px = kx + kw + 64;
     const pw = Math.min(250, W - px - pad);
     const cy = top + sel * (KID_H + gap) + KID_H / 2;
-    if (chosen.kids.length) {
-      const list = chosen.kids.slice(0, 7);
+    // A chain peeks at where it ends.
+    const end = chosen.end ?? chosen;
+    if (end.kids.length) {
+      const list = end.kids.slice(0, 7);
       const ph = 32;
       const th = list.length * ph + (list.length - 1) * 8;
       const py = Math.max(16, Math.min(H - 16 - th, cy - th / 2));
@@ -415,7 +431,7 @@ function layout(focus, sel, W, H, scroll) {
       });
     } else {
       const nh = 148;
-      items.push({ key: NOTE + chosen.key, node: chosen, role: 'note', rect: { x: px, y: Math.max(16, Math.min(H - 16 - nh, cy - nh / 2)), w: pw, h: nh, o: 1 }, index: 0 });
+      items.push({ key: NOTE + chosen.key, node: end, role: 'note', rect: { x: px, y: Math.max(16, Math.min(H - 16 - nh, cy - nh / 2)), w: pw, h: nh, o: 1 }, index: 0 });
       edges.push([chosen.key, NOTE + chosen.key]);
     }
   }
@@ -475,6 +491,7 @@ const countLine = v => {
 
 const noteLines = v => {
   if (v.kind === 'change') return [['What changed', `${v.reason.kind}: ${v.reason.detail}`], ['Where', v.target === undefined ? 'It has no place in the graph: it counts for the whole app.' : 'Press Enter to go to it in the tree.']];
+  if (v.kind === 'ignored') return [['Changed in the run', v.title], ['Why it does not count', v.fragmentKeys.length ? `Nothing live uses ${v.fragmentKeys.slice(0, 2).join(', ')}` : 'No code of this app imports or reads the file.']];
   const out = [[v.label, v.where]];
   for (const f of (v.fragments ?? []).slice(0, 2)) out.push(['Fragment', `${f.key}  ${f.hash}`]);
   if (v.importers && v.importers.length > 1) out.push(['Reached from', plural(v.importers.length, 'place', 'places')]);
@@ -487,7 +504,7 @@ function fillCard(card, item, state) {
   card.dataset.role = role;
   card.style.setProperty('--h', String(v.hue ?? 260));
   card.style.setProperty('--c', v.hue == null || v.dashed ? '0.012' : '0.045');
-  card.className = 'tree-card' + (v.dashed ? ' dashed' : '') + (role === 'kid' && state.selected ? ' tree-sel' : '') + (role !== 'peek' && role !== 'note' && (v.kind === 'change' || (v.ends && v.ends.length)) ? ' tree-asks' : '');
+  card.className = 'tree-card' + (v.dashed ? ' dashed' : '') + (v.quiet ? ' quiet' : '') + (role === 'kid' && state.selected ? ' tree-sel' : '') + (role !== 'peek' && role !== 'note' && (v.kind === 'change' || (v.ends && v.ends.length)) ? ' tree-asks' : '');
   if (role === 'note') {
     for (const [label, text] of noteLines(v)) {
       card.append(el('div', 'label', label));
@@ -551,10 +568,12 @@ function fillCard(card, item, state) {
   }
   if (role === 'kid') {
     const top = el('div', 'row');
-    top.append(el('span', 'title-kid truncate grow' + (v.kind === 'node' || v.kind === 'change' ? ' mono' : ''), v.title), badges(v, true));
+    top.append(el('span', 'title-kid truncate grow' + (v.kind === 'node' || v.kind === 'change' || v.kind === 'ignored' ? ' mono' : ''), v.title), badges(v, true));
     if (v.kids.length || (v.kind === 'change' && v.target !== undefined)) top.append(chevron());
     const bottom = el('div', 'row sub');
-    bottom.append(el('span', 'truncate grow', v.kind === 'group' ? v.sub : v.kids.length ? `${v.label} · ${countLine(v)}` : v.kind === 'node' ? `${v.label} · ${v.sub}` : countLine(v)));
+    const chain = v.hops ? `→ ${plural(v.hops, 'step', 'steps')} → ${v.end.title}${v.end.kids.length ? ` · ${plural(v.end.kids.length, 'branch', 'branches')}` : ''}` : '';
+    bottom.append(el('span', 'truncate grow', chain || (v.kind === 'group' || v.kind === 'ignored' ? v.sub : v.kids.length ? `${v.label} · ${countLine(v)}` : v.kind === 'node' ? `${v.label} · ${v.sub}` : countLine(v))));
+    if (chain) bottom.title = `${v.title}, then ${plural(v.hops, 'node', 'nodes')} with one branch each, to ${v.end.where ?? v.end.title}`;
     inner.append(top, bottom);
     return;
   }
@@ -589,6 +608,12 @@ function start(E) {
   let scene = null;
 
   const depth = v => (v && v.up ? 1 + depth(v.up) : 0);
+  /** One level up skips the steps of a chain, the way going down walks them in one go. */
+  const above = v => {
+    let u = v.up;
+    while (u && u.pass) u = u.up;
+    return u;
+  };
   const keyOfHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
 
   const setHash = v => {
@@ -671,7 +696,7 @@ function start(E) {
       if (target) jump(target);
       return;
     }
-    if (v.kids.length) jump(v);
+    if (v.kids.length) jump(v.end ?? v);
   };
 
   const keepInView = () => {
@@ -691,7 +716,7 @@ function start(E) {
     const H = stage.clientHeight;
     const { focus } = nav;
     nav.sel = Math.min(nav.sel, Math.max(0, focus.kids.length - 1));
-    scene = layout(focus, nav.sel, W, H, nav.scroll);
+    scene = layout(focus, nav.sel, W, H, nav.scroll, above(focus));
     stage.classList.toggle('narrow', scene.narrow);
     canvas.style.height = scene.narrow ? `${scene.height}px` : '100%';
 
@@ -798,7 +823,8 @@ function start(E) {
     const box = $('crumbs');
     box.replaceChildren();
     const path = [];
-    for (let n = nav.focus; n; n = n.up) path.unshift(n);
+    // Steps of a chain stay out, as in the tree.
+    for (let n = nav.focus; n; n = n.up) if (n === nav.focus || !n.pass) path.unshift(n);
     // A deep chain keeps the root and the last five steps.
     const shown = path.length > 7 ? [path[0], null, ...path.slice(-5)] : path;
     shown.forEach((n, i) => {
@@ -825,7 +851,7 @@ function start(E) {
     results.replaceChildren();
     results.hidden = found.length === 0;
     found.forEach((v, i) => {
-      const row = el('button', 'result' + (i === at ? ' on' : ''));
+      const row = el('button', 'result' + (i === at ? ' on' : '') + (v.quiet ? ' quiet' : ''));
       row.append(el('span', 'truncate mono', v.title), el('span', 'sub truncate', `${v.label} · ${v.where ?? v.sub}`));
       row.onmousedown = e => (e.preventDefault(), choose(v));
       results.append(row);
@@ -885,7 +911,7 @@ function start(E) {
       if (c) pick(c);
     } else if (k === 'ArrowLeft' || k === 'Escape' || k === 'Backspace' || k === 'h') {
       if (importersOpen) importersOpen = false;
-      else if (focus.up) jump(focus.up);
+      else if (focus.up) jump(above(focus));
     } else if (k === '/') q.focus();
     else if (k === '?') $('helpBtn').click();
     else return;
@@ -959,7 +985,7 @@ function showRuns(runs, current) {
   for (const run of runs) {
     const meta = run.meta ?? {};
     const card = el('div', 'run-card' + (run.id === current ? ' here' : ''));
-    card.style.setProperty('--h', String((120 + (hash(run.id) % 300)) % 360));
+    card.style.setProperty('--h', '260');
     const top = el('div', 'row');
     top.append(el('span', 'title-kid truncate grow', meta.title ?? run.id));
     const pr = webUrl(meta.prUrl);
@@ -967,9 +993,23 @@ function showRuns(runs, current) {
     const ci = webUrl(meta.runUrl);
     if (ci) top.append(link('tree-act', 'CI run ↗', ci, true));
     const sub = [meta.repo, meta.branch, typeof meta.sha === 'string' ? meta.sha.slice(0, 7) : undefined, new Date(run.time).toLocaleString()].filter(Boolean).join(' · ');
+    const verdicts = run.verdicts && typeof run.verdicts === 'object' ? run.verdicts : {};
+    const verdictOf = file => (verdicts[file] && typeof verdicts[file].affected === 'boolean' ? verdicts[file] : undefined);
+    const hit = run.files.filter(f => verdictOf(f)?.affected);
+    const judged = run.files.filter(f => verdictOf(f));
     const apps = el('div', 'run-apps');
-    for (const file of run.files) apps.append(link('tree-act', appOf(file), runPage(run, file)));
-    card.append(top, el('div', 'sub truncate', sub), apps);
+    // Affected apps first: they are the ones a reader came to look at.
+    for (const file of [...hit, ...run.files.filter(f => !hit.includes(f))]) {
+      const v = verdictOf(file);
+      const a = link('tree-act', appOf(file), runPage(run, file));
+      if (v) {
+        a.append(el('span', `pill small ${v.affected ? 'amber' : 'emerald'}`, v.affected ? `affected${v.changes ? ` · Δ${v.changes}` : ''}` : 'unaffected'));
+        a.title = v.affected ? plural(v.changes, 'change reaches the app', 'changes reach the app') : v.ignored ? `${plural(v.ignored, 'changed file', 'changed files')}, none used by the app` : 'Nothing changed reaches the app';
+      }
+      apps.append(a);
+    }
+    const tally = judged.length ? `${hit.length} of ${plural(judged.length, 'app', 'apps')} affected` : undefined;
+    card.append(top, el('div', 'sub truncate', [tally, sub].filter(Boolean).join(' · ')), apps);
     list.append(card);
   }
   box.append(list);

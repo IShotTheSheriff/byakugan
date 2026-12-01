@@ -36,15 +36,15 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }} # through env, so a branch name cannot inject shell code
-        run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain byakugan-explain
+        # Outside the checkout: a file written inside it counts as a change for the apps compared after.
+        run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain "$RUNNER_TEMP/byakugan-explain"
 
-      # The graph of each app, to open with `byakugan view` after
-      # `gh run download <run-id> --name byakugan-explain`.
+      # The graph of each app, to open with `byakugan view <pull request>`.
       - if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: byakugan-explain
-          path: byakugan-explain/
+          path: ${{ runner.temp }}/byakugan-explain/
           if-no-files-found: ignore
           retention-days: 7
 

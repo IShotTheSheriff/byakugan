@@ -80,7 +80,22 @@ describe('viewer page', () => {
   const script = /<script>([\s\S]*)<\/script>/.exec(PAGE)?.[1] ?? '';
   const context = vm.createContext({ document: { getElementById: () => ({}) }, fetch: () => new Promise(() => {}), location: { search: '' }, URLSearchParams });
   vm.runInContext(script, context);
-  type View = { key: string; kind: string; title: string; kids: View[]; up: View | null; changes: number; idx?: number; target?: number };
+  type View = {
+    key: string;
+    kind: string;
+    title: string;
+    kids: View[];
+    up: View | null;
+    changes: number;
+    hue: number | null;
+    idx?: number;
+    target?: number;
+    pass?: boolean;
+    end?: View;
+    hops?: number;
+    ends?: unknown[];
+    quiet?: boolean;
+  };
   const build = (e: Explain) => (context as unknown as { build: (e: Explain) => { root: View; byIdx: Map<number, View>; byKey: Map<string, View> } }).build(e);
   const { explain } = changed();
   const model = build(JSON.parse(JSON.stringify(explain)) as Explain);
@@ -120,5 +135,55 @@ describe('viewer page', () => {
     assert.ok(target);
     assert.equal(target.title, 'cx');
     for (let v: View | null = target; v; v = v.up) assert.ok(v.changes > 0, v.title);
+  });
+
+  test('colours only the nodes on the way to a change', () => {
+    let coloured = 0;
+    for (const v of model.byKey.values()) {
+      if (v.kind !== 'node') continue;
+      assert.equal(v.hue, v.changes > 0 ? 85 : null, v.title);
+      if (v.hue !== null) coloured++;
+    }
+    assert.ok(coloured > 0);
+  });
+
+  test('walks a chain of nodes with one branch each in one go, and stops at a change or above a leaf', () => {
+    let chains = 0;
+    for (const v of model.byKey.values()) {
+      if (!v.pass) {
+        assert.equal(v.end, v);
+        continue;
+      }
+      chains++;
+      let steps = 0;
+      let at = v;
+      while (at.pass) {
+        assert.equal(at.kids.length, 1);
+        assert.equal(at.ends?.length ?? 0, 0);
+        at = at.kids[0];
+        steps++;
+      }
+      assert.equal(v.end, at);
+      assert.equal(v.hops, steps);
+      assert.ok(at.kids.length !== 1 || !at.kids[0].kids.length || (at.ends?.length ?? 0) > 0, at.title);
+    }
+    assert.ok(chains > 0);
+  });
+
+  test('lists the changed files the app does not use after the ones that reach it, grey', () => {
+    const affected = explain.affected;
+    assert.ok(affected);
+    const withIgnored = build(JSON.parse(JSON.stringify({ ...explain, affected: { ...affected, ignored: [{ path: 'README.md', fragments: [] }, { path: 'packages/ui/src/old.ts', fragments: ['packages/ui/src/old.ts#old'] }] } })) as Explain);
+    const box = withIgnored.root.kids[0];
+    assert.equal(box.key, 'g/changes');
+    assert.equal(box.changes, affected.reasons.length);
+    // Arrays from the page's context have another Array, so they are copied before comparing.
+    assert.deepEqual(Array.from(box.kids, k => k.kind), [...affected.reasons.map(() => 'change'), 'ignored', 'ignored']);
+    assert.deepEqual(Array.from(box.kids.slice(-2), k => [k.title, k.quiet]), [['README.md', true], ['packages/ui/src/old.ts', true]]);
+    // An app no change reaches still shows the ones that did not.
+    const none = build(JSON.parse(JSON.stringify({ ...explain, affected: { affected: false, reasons: [], ignored: [{ path: 'bun.lock', fragments: [] }] } })) as Explain);
+    assert.equal(none.root.kids[0].key, 'g/changes');
+    assert.equal(none.root.kids[0].changes, 0);
+    assert.equal(none.root.kids[0].hue, null);
   });
 });

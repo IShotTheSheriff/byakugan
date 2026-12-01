@@ -73,8 +73,11 @@ comes after two weeks without a miss, and the user decides it, not you.
      never straight into the shell line.
    - In a monorepo, run `affected --workspace` once and keep its output in
      the log; it also writes a table to the job summary.
-   - Add `--explain byakugan-explain` to that run and upload the directory
-     as an artifact (docs/ci.md, "Keep the graph of a run as an artifact"),
+   - Add `--explain "$RUNNER_TEMP/byakugan-explain"` to that run and upload
+     the directory as an artifact (docs/ci.md, "Keep the graph of a run as an
+     artifact"). Keep it, and any `tee` log of the run, outside the checkout:
+     a file written inside it shows up as a change for the apps compared
+     after it. Upload it
      with `if: always()` and a short `retention-days`. A developer who
      doubts a verdict opens it with `byakugan view <pull request>`, which
      downloads it into `tmp/byakugan`. The file lists the repository's file

@@ -86,13 +86,17 @@ docs/limits.md its limits; read both first.
   downloads it into `tmp/byakugan/<id>` with a `byakugan-run.json`. gh runs
   without a shell, and tests pass a fake `Gh`. `listRuns` and `runFile` are
   the only way the server finds a saved file: a request names a run and a
-  file from that list, never a path.
+  file from that list, never a path. `listRuns(root, { verdicts: true })`
+  adds each file's verdict for the list page, cached by size and mtime in
+  `byakugan-verdicts.json`, because the files reach tens of MB.
 - `src/view.ts`, `viewer/index.html`: `byakugan view`, a server on
   127.0.0.1 for one explain file or the saved runs, and the page that draws
   it. The page is one
   file with inline CSS and JavaScript, no build step and no dependency, and
   it ships in the npm package. Its look copies the thread tree of Kimiko
-  (`web/src/tree.tsx` and the `.tree-*` rules there): keep the two alike.
+  (`web/src/tree.tsx` and the `.tree-*` rules there): keep the two alike,
+  except colour, which here belongs to changes only (amber on the way to
+  one, grey elsewhere).
   `build()` turns the file into view nodes, `layout()` places the focus card,
   its branches and the peek column, and the rest is springs and input. Every
   string from the file is written with `textContent`, never as HTML, and the

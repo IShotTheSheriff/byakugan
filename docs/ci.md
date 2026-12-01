@@ -268,20 +268,26 @@ traces:
 - id: byakugan
   env:
     BASE_REF: ${{ github.base_ref }}
-  run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain byakugan-explain
+  run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain "$RUNNER_TEMP/byakugan-explain"
 - if: always()
   uses: actions/upload-artifact@v7
   with:
     name: byakugan-explain
-    path: byakugan-explain/
+    path: ${{ runner.temp }}/byakugan-explain/
     if-no-files-found: ignore
     retention-days: 7
 ```
 
 With `--workspace` the directory gets one file per app, named after the app
 directory with `/` written as `__` (`apps__web.json`). For one app, pass a file
-name: `--explain byakugan-explain/web.json`. The option changes neither the
-verdict nor the outputs. A file is about 1 MB for an app of 700 files, and the
+name: `--explain "$RUNNER_TEMP/byakugan-explain/web.json"`. The option changes
+neither the verdict nor the outputs.
+
+Write the files outside the checkout, as above. A file the step writes inside
+it is a new file in the working tree, so the apps compared after it list it
+among the changes. It reaches no app and changes no verdict, but the viewer
+shows it in each app's Changes. The same holds for a log the step writes with
+`tee`. A file is about 1 MB for an app of 700 files, and the
 artifact is zipped.
 
 `if: always()` keeps the files of the apps that finished when the step fails.
