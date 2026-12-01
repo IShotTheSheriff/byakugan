@@ -360,9 +360,17 @@ const components = (start: string, next: (node: string) => string[], done: (node
 /**
  * Parsed modules shared by the graphs of one run. The apps of a workspace reach the same packages,
  * and parsing is most of a run. An entry holds the module and the warning its file gave. Valid
- * only while no file changes, so make a new one per run.
+ * only while no file changes, so make a new one per run. The graphs that share one also share
+ * their Tailwind results (`tailwindResults`).
  */
 export type ModuleCache = Map<string, { module: ModuleInfo; warning?: string }>;
+
+/**
+ * Tailwind results per root stylesheet, kept for as long as the `ModuleCache` they belong to.
+ * Graphs whose stylesheets compile with one directory's configs, such as each package's Storybook
+ * built in a host package, ask for the same root, and a compile can take minutes.
+ */
+const tailwindResults = new WeakMap<ModuleCache, Map<string, TailwindResult>>();
 
 export const fragmentKey = (fileKey: string, fragment: string) => (fragment === '' ? fileKey : `${fileKey}#${fragment}`);
 
@@ -769,7 +777,7 @@ export class UsageGraph {
     }
     if (roots.length === 0) return;
     this.markPackageVersion('tailwindcss');
-    for (const result of runTailwind(this.tailwindRequest(roots))) {
+    for (const result of this.runTailwind(this.tailwindRequest(roots))) {
       this.tailwind.set(result.file, result);
       const via = nodeId('M', result.file);
       if (result.hash !== undefined) {
@@ -784,6 +792,29 @@ export class UsageGraph {
       // Git mode matches deleted files against this: deleting any file Tailwind might scan counts.
       if (!this.patterns.trees.includes(this.project.repo)) this.patterns.trees.push(this.project.repo);
     }
+  }
+
+  /**
+   * `runTailwind`, with each root's result shared by the graphs of this graph's `ModuleCache`. A
+   * root compiles the same way when the directory, its members, the options and the overrides are
+   * the same, and no file changes while the cache lives. Roots not compiled yet run together.
+   */
+  runTailwind(request: TailwindRequest): TailwindResult[] {
+    if (!this.cache) return runTailwind(request);
+    let shared = tailwindResults.get(this.cache);
+    if (!shared) tailwindResults.set(this.cache, (shared = new Map()));
+    const overrides = request.overrides ? hashOf(JSON.stringify(request.overrides)) : null;
+    const keyOf = (root: string) =>
+      JSON.stringify([request.dir, root, request.members?.[root] ?? null, request.inlineImports ?? false, request.nearestPostcss ?? false, request.repo ?? null, overrides]);
+    const missing = request.roots.filter(root => !shared.has(keyOf(root)));
+    if (missing.length > 0) {
+      const results = runTailwind({ ...request, roots: missing });
+      for (const root of missing) {
+        const result = results.find(r => r.file === root) ?? { file: root, files: [], deps: [], error: 'the Tailwind worker returned no result' };
+        shared.set(keyOf(root), result);
+      }
+    }
+    return request.roots.map(root => shared.get(keyOf(root)) as TailwindResult);
   }
 
   /** What to ask the Tailwind worker for `roots`, the same way for both sides of a comparison. */
