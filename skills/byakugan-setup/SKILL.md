@@ -73,6 +73,13 @@ comes after two weeks without a miss, and the user decides it, not you.
      never straight into the shell line.
    - In a monorepo, run `affected --workspace` once and keep its output in
      the log; it also writes a table to the job summary.
+   - Add `--explain byakugan-explain` to that run and upload the directory
+     as an artifact (docs/ci.md, "Keep the graph of a run as an artifact"),
+     with `if: always()` and a short `retention-days`. A developer who
+     doubts a verdict downloads it and opens it with `byakugan view`. It
+     needs byakugan 0.7.0 or newer. The file lists the repository's file
+     and export names; in a public repository anyone can download it, so
+     ask the user first there.
    - For builds, add the compare step from docs/ci.md, "Check byakugan
      against real builds": when `--strict` says unaffected, build the merge
      base too and run `byakugan compare`.
@@ -98,6 +105,8 @@ comes after two weeks without a miss, and the user decides it, not you.
     - which apps byakugan sees, and which findings stay open and why
     - which jobs it gates in shadow mode, and the minutes they cost today
     - whether builds are reproducible (step 8)
+    - how to open the graph of a run: `gh run download <run-id> --name
+      byakugan-explain`, then `npx --no-install byakugan view <file>`
     - the next step: two weeks of pull requests in shadow mode, then the
       `byakugan-shadow-audit` skill (in the same `skills/` folder) to grade
       them before anything is skipped

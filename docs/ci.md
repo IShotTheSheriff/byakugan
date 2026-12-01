@@ -257,3 +257,44 @@ strings and action hashes.
 
 See [examples/github-actions.yml](../examples/github-actions.yml) for a full
 workflow.
+
+## Keep the graph of a run as an artifact
+
+A verdict in the log says which change reached an app. To see the whole path,
+write the graph with `--explain` and upload it, the way a test run keeps its
+traces:
+
+```yaml
+- id: byakugan
+  env:
+    BASE_REF: ${{ github.base_ref }}
+  run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain byakugan-explain
+- if: always()
+  uses: actions/upload-artifact@v6
+  with:
+    name: byakugan-explain
+    path: byakugan-explain/
+    if-no-files-found: ignore
+    retention-days: 7
+```
+
+With `--workspace` the directory gets one file per app, named after the app
+directory with `/` written as `__` (`apps__web.json`). For one app, pass a file
+name: `--explain byakugan-explain/web.json`. The option changes neither the
+verdict nor the outputs. A file is about 1 MB for an app of 700 files, and the
+artifact is zipped.
+
+`if: always()` keeps the files of the apps that finished when the step fails.
+An app whose analysis failed has no file.
+
+To read one, download the artifact of the run and open a file:
+
+```console
+$ gh run download <run-id> --name byakugan-explain --dir byakugan-explain
+$ npx --no-install byakugan view byakugan-explain/apps__web.json
+```
+
+`view` needs byakugan 0.7.0 or newer and no checkout of the pull request: the
+file holds every path and line the page shows. The file names files, exports
+and declarations of the repository, and anyone who can read the repository's
+workflow runs can download it.
