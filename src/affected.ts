@@ -17,7 +17,6 @@ import {
 import { diffVersions, LOCKFILES, parseLockfile } from './lockfile.ts';
 import type { ModuleInfo, ModuleRequest } from './parse.ts';
 import { isInNodeModules, packageNameOf } from './resolve.ts';
-import { runTailwind } from './tailwind.ts';
 import { toolVersion } from './version.ts';
 
 export const MANIFEST_VERSION = 2;
@@ -654,7 +653,7 @@ export const affectedSinceCommit = (graph: UsageGraph, base: string): AffectedRe
 
   if (Object.keys(baseContents).length > 0) {
     const roots = [...graph.tailwind.values()].filter(r => r.hash !== undefined);
-    const results = roots.length > 0 ? runTailwind(graph.tailwindRequest(roots.map(r => r.file), baseContents)) : [];
+    const results = roots.length > 0 ? graph.runTailwind(graph.tailwindRequest(roots.map(r => r.file), baseContents)) : [];
     for (const result of results) {
       const head = graph.tailwind.get(result.file);
       if (!head || result.hash === head.hash) continue;

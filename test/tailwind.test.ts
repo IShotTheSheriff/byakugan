@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
-import { affected, analyze } from '../src/index.ts';
+import { affected, affectedSinceCommit, analyze, loadProject, UsageGraph, type ModuleCache } from '../src/index.ts';
 import { edit, initRepo, write } from './helpers.ts';
 
 const REPO_MODULES = join(import.meta.dirname, '..', 'node_modules');
@@ -265,5 +265,42 @@ describe('PostCSS configs', () => {
     const before = fingerprint(dir);
     edit(dir, 'src/b/y.ts', s => s.replace("'rounded'", "'rounded skew-y-12'"));
     assert.equal(fingerprint(dir), before, 'tailwind.a.js does not scan src/b');
+  });
+});
+
+describe('Tailwind results in a ModuleCache', () => {
+  const root = (dir: string) => join(dir, 'src/ui.css');
+  const graph = (dir: string, cache?: ModuleCache) => new UsageGraph(loadProject({ cwd: dir }), undefined, cache).build();
+
+  test('graphs that share a cache compile a root once', () => {
+    const { dir } = hosted({ tailwindDir: '../../apps/host' });
+    const cache: ModuleCache = new Map();
+    const first = graph(dir, cache);
+    const second = graph(dir, cache);
+    assert.ok(first.tailwind.get(root(dir))?.hash);
+    assert.equal(second.tailwind.get(root(dir)), first.tailwind.get(root(dir)));
+    assert.equal(second.fingerprint(), first.fingerprint());
+    assert.notEqual(graph(dir).tailwind.get(root(dir)), first.tailwind.get(root(dir)), 'no cache, no sharing');
+  });
+
+  test('other configs compile it again', () => {
+    const { dir } = hosted({ tailwindDir: '../../apps/host' });
+    const cache: ModuleCache = new Map();
+    const hostedResult = graph(dir, cache).tailwind.get(root(dir));
+    write(dir, 'byakugan.json', JSON.stringify({ entry: ['src/main.ts'] }));
+    const ownResult = graph(dir, cache).tailwind.get(root(dir));
+    assert.notEqual(ownResult, hostedResult);
+    assert.notEqual(ownResult?.hash, hostedResult?.hash, 'the host also scans its stories');
+  });
+
+  test('git mode compiles the base side apart from the head side', () => {
+    const { repo, dir } = hosted({ tailwindDir: '../../apps/host' });
+    edit(repo, 'apps/host/stories/card.ts', s => s.replace("'rounded'", "'rounded skew-y-12'"));
+    const cache: ModuleCache = new Map();
+    for (let i = 0; i < 2; i++) {
+      const result = affectedSinceCommit(graph(dir, cache), 'main');
+      assert.equal(result.affected, true, `run ${i + 1}`);
+      assert.equal(result.reasons[0].key, 'packages/ui/src/ui.css#<tailwind>');
+    }
   });
 });

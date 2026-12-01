@@ -58,6 +58,9 @@ docs/limits.md its limits; read both first.
 - `src/workspace.ts`: the apps of a workspace for `--workspace`. The CLI gives
   every app's graph one `ModuleCache` (graph.ts), keyed by parse options and
   path, so a shared file is parsed once. Graphs must not change a `ModuleInfo`.
+  Graphs with one `ModuleCache` also share Tailwind results per root
+  (`UsageGraph.runTailwind`), keyed by everything in the request that changes
+  the compile. Graphs must not change a `TailwindResult` either.
 - `src/select.ts`: `--each`, the files that a change reaches, found by walking
   `reachedFrom` back from each reason to the roots. Against a manifest it
   compares `eachFingerprints` instead, one hash per matched file over the

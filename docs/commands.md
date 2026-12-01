@@ -203,7 +203,9 @@ example over an invalid `byakugan.json`, counts as affected. With
 `--workspace`, `--manifest` and `--base-manifest` name directories that hold
 one manifest per app. A file that several apps reach is parsed once per run.
 On a synthetic workspace of 8 apps over one 6,000-module package, that took a
-run from 34 s to 8 s.
+run from 34 s to 8 s. A stylesheet that several apps compile with the same
+Tailwind configs, such as packages whose Storybook builds in one host package
+(`tailwindDir`), is compiled once per run too, on each side of the comparison.
 
 ## `byakugan compare <base> <fresh>`
 
