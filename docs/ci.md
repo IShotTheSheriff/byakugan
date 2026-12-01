@@ -270,7 +270,7 @@ traces:
     BASE_REF: ${{ github.base_ref }}
   run: npx --no-install byakugan affected --workspace --base "origin/$BASE_REF" --explain byakugan-explain
 - if: always()
-  uses: actions/upload-artifact@v6
+  uses: actions/upload-artifact@v7
   with:
     name: byakugan-explain
     path: byakugan-explain/
@@ -287,14 +287,27 @@ artifact is zipped.
 `if: always()` keeps the files of the apps that finished when the step fails.
 An app whose analysis failed has no file.
 
-To read one, download the artifact of the run and open a file:
+To read one, give `view` the pull request, by number or address:
 
 ```console
-$ gh run download <run-id> --name byakugan-explain --dir byakugan-explain
-$ npx --no-install byakugan view byakugan-explain/apps__web.json
+$ npx --no-install byakugan view 128
+downloading "byakugan-explain" from run 46613557478 of pull request 128
+byakugan: viewing tmp/byakugan/pr-128-run-46613557478 at http://127.0.0.1:4319/?run=pr-128-run-46613557478
 ```
 
-`view` needs byakugan 0.7.0 or newer and no checkout of the pull request: the
-file holds every path and line the page shows. The file names files, exports
+It takes the newest run of the pull request's last commit that has the
+artifact, downloads it through [gh](https://cli.github.com) into
+`tmp/byakugan` at the repository root, and opens it in the browser with a
+link back to the pull request. A run address
+(`https://github.com/<owner>/<repo>/actions/runs/<id>`) picks one run, and
+`--artifact <name>` another artifact name. `byakugan view` alone lists every
+run downloaded before. `tmp/byakugan` gets its own `.gitignore`, so git leaves
+the downloads alone.
+
+This needs byakugan 0.8.0 or newer and gh logged in to the repository; no
+checkout of the pull request is needed, since the file holds every path and
+line the page shows. Without gh, `gh run download` or the run page gives the
+zip, and `byakugan view <file>` (0.7.0 or newer) opens one file from it. The
+file names files, exports
 and declarations of the repository, and anyone who can read the repository's
 workflow runs can download it.

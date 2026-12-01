@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { readExplain } from './explain.ts';
 import { readText } from './fs.ts';
+import { listRuns, runFile } from './runs.ts';
 
 export const DEFAULT_VIEW_PORT = 4319;
 
@@ -17,15 +18,22 @@ const explainText = (file: string): string => {
 
 const viewerPage = (): Buffer => readFileSync(new URL('../viewer/index.html', import.meta.url));
 
+/** One explain file, or the runs saved under `<root>/tmp/byakugan`. */
+export type ViewSource = { file: string } | { root: string };
+
 /**
- * Serves the viewer and one explain file on this machine only. The page runs no code from the
+ * Serves the viewer and the explain files on this machine only. The page runs no code from a
  * file: it writes every string as text, and the policy below lets it load nothing from elsewhere.
+ * A saved run's file is served only when the run and the file name are in `listRuns`, so a request
+ * cannot name a path.
  */
-export const viewServer = (file: string): Server => {
-  explainText(file);
+export const viewServer = (source: string | ViewSource): Server => {
+  const from: ViewSource = typeof source === 'string' ? { file: source } : source;
+  if ('file' in from) explainText(from.file);
   viewerPage();
   return createServer((request, response) => {
-    const path = (request.url ?? '/').split('?')[0];
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const path = url.pathname;
     const send = (status: number, type: string, body: string | Buffer) => {
       response.writeHead(status, {
         'content-type': type,
@@ -37,7 +45,13 @@ export const viewServer = (file: string): Server => {
     };
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'GET only\n');
     if (path === '/' || path === '/index.html') return send(200, 'text/html; charset=utf-8', viewerPage());
+    if (path === '/runs.json') {
+      if (!('root' in from)) return send(404, 'text/plain; charset=utf-8', 'not found\n');
+      return send(200, 'application/json; charset=utf-8', JSON.stringify(listRuns(from.root)));
+    }
     if (path === '/explain.json') {
+      const file = 'file' in from ? from.file : runFile(from.root, url.searchParams.get('run') ?? '', url.searchParams.get('file') ?? '');
+      if (file === undefined) return send(404, 'text/plain; charset=utf-8', 'no such run or file\n');
       try {
         return send(200, 'application/json; charset=utf-8', explainText(file));
       } catch (error) {
@@ -49,8 +63,8 @@ export const viewServer = (file: string): Server => {
 };
 
 /** Starts the server on 127.0.0.1 and calls `ready` with its address. Port 0 picks a free one. */
-export const startView = (file: string, port: number, ready: (url: string) => void, failed: (error: Error) => void): Server => {
-  const server = viewServer(file);
+export const startView = (source: string | ViewSource, port: number, ready: (url: string) => void, failed: (error: Error) => void): Server => {
+  const server = viewServer(source);
   server.once('error', failed);
   server.listen(port, '127.0.0.1', () => ready(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`));
   return server;

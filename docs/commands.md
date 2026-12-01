@@ -278,7 +278,7 @@ way in.
 in project files have it. Paths are relative to the repository root, so a file
 written in CI reads the same on a laptop.
 
-## `byakugan view <file>`
+## `byakugan view [<file> | <pull request>]`
 
 Opens a file written with `--explain` as a tree in the browser.
 
@@ -287,6 +287,28 @@ $ byakugan affected --base origin/main -C apps/web --explain web.json
 $ byakugan view web.json
 byakugan: viewing web.json at http://127.0.0.1:4319/
 ```
+
+### A pull request's run
+
+`byakugan view <pull request>` takes a number (`128`) or an address, or a
+workflow run address, and downloads the explain files CI uploaded as the
+`byakugan-explain` artifact (docs/ci.md, "Keep the graph of a run as an
+artifact"). It needs [gh](https://cli.github.com) logged in, and asks gh for
+the newest run of the pull request's last commit that has the artifact.
+
+```console
+$ byakugan view https://github.com/acme/shop/pull/128
+downloading "byakugan-explain" from run 46613557478 of pull request 128
+byakugan: viewing tmp/byakugan/pr-128-run-46613557478 at http://127.0.0.1:4319/?run=pr-128-run-46613557478
+```
+
+Each run goes to its own directory under `tmp/byakugan` at the repository
+root, with `byakugan-run.json` saying where it came from, and the page links
+back to the pull request and the run. A run downloaded before is not
+downloaded again. `byakugan view` with no argument lists every saved run and
+its apps. A directory you fill yourself with `--explain tmp/byakugan/<name>`
+shows up in the list too. `tmp/byakugan` holds a `.gitignore` of its own, so
+git ignores it. `--artifact <name>` reads an artifact with another name.
 
 The server listens on this machine only and runs until Ctrl+C. It reads the
 file again on every reload, so run the command that writes it once more and

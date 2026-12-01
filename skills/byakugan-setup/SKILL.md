@@ -76,8 +76,8 @@ comes after two weeks without a miss, and the user decides it, not you.
    - Add `--explain byakugan-explain` to that run and upload the directory
      as an artifact (docs/ci.md, "Keep the graph of a run as an artifact"),
      with `if: always()` and a short `retention-days`. A developer who
-     doubts a verdict downloads it and opens it with `byakugan view`. It
-     needs byakugan 0.7.0 or newer. The file lists the repository's file
+     doubts a verdict opens it with `byakugan view <pull request>`, which
+     downloads it into `tmp/byakugan`. The file lists the repository's file
      and export names; in a public repository anyone can download it, so
      ask the user first there.
    - For builds, add the compare step from docs/ci.md, "Check byakugan
@@ -105,8 +105,9 @@ comes after two weeks without a miss, and the user decides it, not you.
     - which apps byakugan sees, and which findings stay open and why
     - which jobs it gates in shadow mode, and the minutes they cost today
     - whether builds are reproducible (step 8)
-    - how to open the graph of a run: `gh run download <run-id> --name
-      byakugan-explain`, then `npx --no-install byakugan view <file>`
+    - how to open the graph of a pull request's run:
+      `npx --no-install byakugan view <pull request number or address>`
+      (byakugan 0.8.0 or newer, gh logged in)
     - the next step: two weeks of pull requests in shadow mode, then the
       `byakugan-shadow-audit` skill (in the same `skills/` folder) to grade
       them before anything is skipped

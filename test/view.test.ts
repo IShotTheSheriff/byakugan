@@ -12,8 +12,8 @@ import { edit, fixture, initRepo, write } from './helpers.ts';
 const CLI = join(import.meta.dirname, '../src/cli.ts');
 const PAGE = readFileSync(join(import.meta.dirname, '../viewer/index.html'), 'utf8');
 
-const run = (args: string[]) => {
-  const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+const run = (args: string[], cwd?: string) => {
+  const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', cwd });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
@@ -65,9 +65,12 @@ describe('byakugan view', () => {
     assert.equal(bad.code, 2);
     assert.match(bad.stderr, /not a byakugan explain file/);
     assert.match(run(['view', join(dir, 'none.json'), '--port', '0']).stderr, /no such file/);
-    const none = run(['view']);
+    const none = run(['view'], dir);
     assert.equal(none.code, 2);
-    assert.match(none.stderr, /view needs an explain file/);
+    assert.match(none.stderr, /no saved runs in .*tmp\/byakugan/);
+    const neither = run(['view', 'not-a-file.json'], dir);
+    assert.equal(neither.code, 2);
+    assert.match(neither.stderr, /not a pull request or a workflow run/);
     assert.match(run(['view', file, '--port', 'x']).stderr, /--port must be a number/);
   });
 });
@@ -75,7 +78,7 @@ describe('byakugan view', () => {
 describe('viewer page', () => {
   /** The page's script with no browser: its functions become globals, and loading waits forever. */
   const script = /<script>([\s\S]*)<\/script>/.exec(PAGE)?.[1] ?? '';
-  const context = vm.createContext({ document: { getElementById: () => ({}) }, fetch: () => new Promise(() => {}) });
+  const context = vm.createContext({ document: { getElementById: () => ({}) }, fetch: () => new Promise(() => {}), location: { search: '' }, URLSearchParams });
   vm.runInContext(script, context);
   type View = { key: string; kind: string; title: string; kids: View[]; up: View | null; changes: number; idx?: number; target?: number };
   const build = (e: Explain) => (context as unknown as { build: (e: Explain) => { root: View; byIdx: Map<number, View>; byKey: Map<string, View> } }).build(e);
