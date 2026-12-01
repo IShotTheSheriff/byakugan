@@ -37,6 +37,8 @@ export interface Decl {
   names: string[];
   text: string;
   usage: Usage;
+  /** Offset in the source of the first statement that declares it. It is not part of `text`, so it never counts. */
+  start: number;
 }
 
 export interface ImportBinding {
@@ -998,7 +1000,7 @@ const analyze = (
     effectUsage.refs.add(name);
   };
 
-  const declare = (names: string[], text: string, subtree: unknown) => {
+  const declare = (names: string[], text: string, subtree: unknown, start: number) => {
     const usage = newUsage();
     walk(subtree, usage);
     let created: Decl | undefined;
@@ -1006,9 +1008,10 @@ const analyze = (
       const existing = decls.get(name);
       if (existing) {
         existing.text += `\n${text}`;
+        existing.start = Math.min(existing.start, start);
         mergeUsage(existing.usage, usage);
       } else {
-        created ??= { names, text, usage };
+        created ??= { names, text, usage, start };
         decls.set(name, created);
       }
     }
@@ -1027,7 +1030,7 @@ const analyze = (
         const prefix = `${exported ? 'export ' : ''}${decl.declare ? 'declare ' : ''}${decl.kind as string} `;
         for (const declarator of nodes(decl.declarations)) {
           const names = bindingNames(declarator.id);
-          declare(names, prefix + slice(declarator), declarator);
+          declare(names, prefix + slice(declarator), declarator, stmt.start);
           for (const name of names) place(name, declarator.start, false);
           if (names.length === 1 && FUNCTIONS.has(node(declarator.init)?.type ?? '')) functions.set(names[0], node(declarator.init) as N);
           if (declarator.init && !decl.declare) eager.push({ names, node: declarator.init, pos: declarator.start });
@@ -1043,7 +1046,7 @@ const analyze = (
       case 'TSTypeAliasDeclaration':
       case 'TSEnumDeclaration': {
         const name = nameOf(decl.id);
-        declare([name], spanOf(stmt, decl), decl);
+        declare([name], spanOf(stmt, decl), decl, stmt.start);
         if (decl.type === 'FunctionDeclaration') {
           place(name, stmt.start, true);
           functions.set(name, decl);
@@ -1060,7 +1063,7 @@ const analyze = (
       case 'TSModuleDeclaration': {
         const id = node(decl.id);
         if (id?.type === 'Identifier' && decl.kind !== 'global' && id.name !== 'global') {
-          declare([id.name as string], slice(stmt), decl.body);
+          declare([id.name as string], slice(stmt), decl.body, stmt.start);
           // A namespace compiles to a function called on the spot, so its statements run with the module.
           if (!decl.declare && decl.body) eager.push({ names: [id.name as string], node: decl.body, pos: stmt.start });
           if (exported) exportLocal(id.name as string, false);
@@ -1078,7 +1081,7 @@ const analyze = (
           const type = decl.importKind === 'type';
           imports.set(local, { local, source, imported: '*', type, text: `import ${local} = require(${source})` });
           requests.push({ source, bare: false, type, named: false });
-        } else declare([local], slice(stmt), reference);
+        } else declare([local], slice(stmt), reference, stmt.start);
         if (exported) exportLocal(local, false);
         return;
       }
@@ -1149,7 +1152,7 @@ const analyze = (
             declaration.type === 'ClassDeclaration' ||
             declaration.type === 'TSInterfaceDeclaration')
         ) {
-          declare([id.name as string], spanOf(stmt, declaration), declaration);
+          declare([id.name as string], spanOf(stmt, declaration), declaration, stmt.start);
           if (declaration.type === 'FunctionDeclaration') place(id.name as string, stmt.start, true);
           if (declaration.type === 'ClassDeclaration') {
             place(id.name as string, stmt.start, false);
@@ -1162,7 +1165,7 @@ const analyze = (
           const local = declaration.name as string;
           exports.set('default', { name: 'default', local, type: false, text: `export default ${local}` });
         } else {
-          declare(['default'], spanOf(stmt, declaration), declaration);
+          declare(['default'], spanOf(stmt, declaration), declaration, stmt.start);
           if (declaration.type !== 'FunctionDeclaration' && declaration.type !== 'TSDeclareFunction') eager.push({ names: ['default'], node: declaration, pos: stmt.start });
           if (declaration.type === 'ClassDeclaration') classEffects(stmt, declaration, 'default');
           exports.set('default', { name: 'default', local: 'default', type: false });
@@ -1183,7 +1186,7 @@ const analyze = (
       }
       case 'TSExportAssignment':
         exportEquals = true;
-        declare(['default'], slice(stmt), stmt.expression);
+        declare(['default'], slice(stmt), stmt.expression, stmt.start);
         eager.push({ names: ['default'], node: stmt.expression, pos: stmt.start });
         exports.set('default', { name: 'default', local: 'default', type: false });
         break;

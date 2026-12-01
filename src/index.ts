@@ -4,6 +4,8 @@ import { loadProject, type LoadProjectOptions } from './project.ts';
 
 export { affectedSinceCommit, affectedSinceManifest, createManifest, manifestMismatch, readManifest, MANIFEST_VERSION } from './affected.ts';
 export type { AffectedReason, AffectedResult, IgnoredChange, Manifest } from './affected.ts';
+export { createExplain, explainChain, explainLabel, readExplain, EXPLAIN_VERSION } from './explain.ts';
+export type { Explain, ExplainFile, ExplainFragment, ExplainNode, ExplainNodeKind, ExplainReason } from './explain.ts';
 export { UsageGraph, moduleFragments, loadModule, fragmentKey, nodeId, parseNodeId } from './graph.ts';
 export type { FileRecord, LiveFragment, ModuleCache, NodeKind, Unresolved } from './graph.ts';
 export { parseModule } from './parse.ts';

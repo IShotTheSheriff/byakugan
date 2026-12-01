@@ -2,7 +2,8 @@ import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } 
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareBuilds } from './compare.ts';
-import { affectedSinceCommit, affectedSinceManifest, createManifest, readManifest } from './affected.ts';
+import { affectedSinceCommit, affectedSinceManifest, createManifest, readManifest, type AffectedResult } from './affected.ts';
+import { createExplain } from './explain.ts';
 import { UsageGraph, type ModuleCache } from './graph.ts';
 import { isConfigEntry, loadProject } from './project.ts';
 import { describeNode, formatAffected, formatDot, formatGraph, formatMermaid, formatWhy, safe, summarize, why } from './report.ts';
@@ -65,9 +66,16 @@ const firstReason = (result: { affected: boolean; reasons: Array<{ kind: string;
 /** File name for an app's manifest in a manifest directory: `apps/web` becomes `apps__web.json`. */
 const manifestFile = (dir: string, app: string) => join(dir, `${app.replaceAll('/', '__') || 'root'}.json`);
 
+/** `--explain`: the whole graph as one file, written only on request, since it costs time and is far bigger than a manifest. */
+const writeExplain = (file: string, graph: UsageGraph, result?: AffectedResult) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(createExplain(graph, result))}\n`);
+};
+
 interface Values {
   json?: boolean;
   manifest?: string;
+  explain?: string;
   base?: string;
   'base-manifest'?: string;
   'exit-code'?: boolean;
@@ -117,12 +125,14 @@ const workspaceMain = (command: string, root: string, values: Values): number =>
           mkdirSync(values.manifest, { recursive: true });
           writeFileSync(manifestFile(values.manifest, path), `${JSON.stringify(createManifest(graph), null, 2)}\n`);
         }
+        if (values.explain) writeExplain(manifestFile(values.explain, path), graph);
         results.push({ app: path, affected: true, fingerprint: graph.fingerprint(), reason: '', warnings: graph.warnings });
         return;
       }
       const result = values['base-manifest']
         ? affectedSinceManifest(graph, readManifest(manifestFile(values['base-manifest'], path)))
         : affectedSinceCommit(graph, values.base as string);
+      if (values.explain) writeExplain(manifestFile(values.explain, path), graph, result);
       results.push({ app: path, affected: result.affected, fingerprint: result.fingerprint, reason: firstReason(result), warnings: result.warnings });
       if (values.verbose && !values.json) {
         progress('');
@@ -176,6 +186,7 @@ const PARSE_OPTIONS = {
   mermaid: { type: 'boolean' },
   dot: { type: 'boolean' },
   manifest: { type: 'string' },
+  explain: { type: 'string' },
   base: { type: 'string' },
   'base-manifest': { type: 'string' },
   'exit-code': { type: 'boolean' },
@@ -322,6 +333,8 @@ const main = (argv: string[]): number => {
   }
   const graph = new UsageGraph(project).build();
 
+  if (values.explain && (command === 'graph' || command === 'hash')) writeExplain(values.explain, graph);
+
   if (command === 'graph') {
     if (values.mermaid) console.log(formatMermaid(graph));
     else if (values.dot) console.log(formatDot(graph));
@@ -363,6 +376,7 @@ const main = (argv: string[]): number => {
   }
   // `entryReasons` only feed --each; the app as a whole is unaffected by them.
   const { entryReasons = [], ...result } = baseManifest ? affectedSinceManifest(graph, baseManifest) : affectedSinceCommit(graph, values.base as string);
+  if (values.explain) writeExplain(values.explain, graph, result);
   if (selection) {
     const reasons = [...result.reasons, ...entryReasons];
     const reached = baseManifest ? eachSinceManifest(graph, selection.each, baseManifest) : entriesReaching(graph, reasons, selection.each, values.each ?? []);

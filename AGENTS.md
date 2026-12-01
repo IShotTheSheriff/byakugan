@@ -73,6 +73,14 @@ docs/limits.md its limits; read both first.
   contents) and manifest mode.
 - `src/report.ts`: text, JSON, Mermaid, DOT and `why` output. The CLI prints
   chains in JSON through `describeNode`, never as raw node ids.
+- `src/explain.ts`: `--explain <file>`, the whole graph as one JSON file for
+  a viewer: `files`, `nodes` with a `parent` each, `roots` (entries and
+  inputs), every edge from `reachedFrom`, the live fragments and, with
+  `affected`, the reasons with their chains. It runs only with the option and
+  must not change a fingerprint or a verdict. Nodes are indexes and paths are
+  file keys, never absolute. Names the walk asked for and never entered
+  (locals, globals) stay out unless a reason names one. A change to the shape
+  bumps `EXPLAIN_VERSION`; docs/commands.md has the field table.
 - `src/cli.ts`: argument parsing and the commands. A usage mistake throws
   `UsageError` with a `hint`, and the last lines of the file print every error
   as `byakugan: error: …` plus `hint:` and `help:`, or as JSON with `--json`.

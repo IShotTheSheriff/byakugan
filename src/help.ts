@@ -7,11 +7,12 @@ export const OPTIONS = {
   mermaid: { flag: '--mermaid', text: 'Print the graph as a Mermaid diagram' },
   dot: { flag: '--dot', text: 'Print the graph as Graphviz DOT' },
   manifest: { flag: '--manifest <file>', text: 'Also save per-fragment hashes to <file>, for a later affected --base-manifest' },
+  explain: { flag: '--explain <file>', text: 'Also save the whole graph to <file>: every node, every edge and, with affected, each change and its chain. For a viewer' },
   base: { flag: '--base <ref>', text: 'Compare with the merge base of <ref> and HEAD, e.g. origin/main' },
   'base-manifest': { flag: '--base-manifest <file>', text: 'Compare with a manifest that hash --manifest saved on the base commit' },
   'exit-code': { flag: '--exit-code', text: 'Exit with 1 when affected and 0 when not' },
   verbose: { flag: '--verbose', text: 'List every reason and every ignored change' },
-  workspace: { flag: '--workspace', text: 'One result per app in the workspace at -C. --manifest and --base-manifest then name directories' },
+  workspace: { flag: '--workspace', text: 'One result per app in the workspace at -C. --manifest, --base-manifest and --explain then name directories' },
   strict: { flag: '--strict', text: 'Promise the same build output, not only the same behavior. Same as "mode": "strict"' },
   each: { flag: '--each <glob>', text: 'One verdict per matching file (a test, a story) instead of one per app. Repeatable' },
   maps: { flag: '--maps', text: 'Compare source maps too' },
@@ -64,7 +65,7 @@ export const COMMANDS: Command[] = [
     ],
     about:
       'Prints "affected" with the import chain from an entry to each change, or "unaffected". --base reads the base side from git and counts dependency updates per package. --base-manifest compares two saved graphs and is exact for files inside node_modules too.',
-    options: ['base', 'base-manifest', 'cwd', 'workspace', 'each', 'strict', 'exit-code', 'verbose', 'json'],
+    options: ['base', 'base-manifest', 'cwd', 'workspace', 'each', 'strict', 'exit-code', 'verbose', 'explain', 'json'],
     examples: [
       ['byakugan affected --base origin/main -C apps/web', 'does this branch change apps/web?'],
       ['byakugan affected --workspace --base origin/main', 'one verdict per app'],
@@ -84,7 +85,7 @@ export const COMMANDS: Command[] = [
     usage: ['byakugan hash [-C <dir>] [--manifest <file>] [--each <glob>]', 'byakugan hash --workspace [--manifest <dir>]'],
     about:
       'Prints a SHA-256 over every used fragment, installed dependencies included. Equal fingerprints mean equal app inputs. Warnings go to stderr, so stdout holds only the fingerprint.',
-    options: ['cwd', 'manifest', 'workspace', 'each', 'strict', 'json'],
+    options: ['cwd', 'manifest', 'explain', 'workspace', 'each', 'strict', 'json'],
     examples: [
       ['byakugan hash -C apps/web', 'a cache key for a test run'],
       ['byakugan hash -C apps/web --strict', 'a cache key for a build'],
@@ -113,7 +114,7 @@ export const COMMANDS: Command[] = [
     summary: 'List the files, exports and package files the app uses',
     usage: ['byakugan graph [-C <dir>] [--json | --mermaid | --dot]', 'byakugan [-C <dir>]'],
     about: 'Prints the entries byakugan found, each used project file with its used exports, the used files per package, and the inputs and environment variables that count.',
-    options: ['cwd', 'strict', 'json', 'mermaid', 'dot'],
+    options: ['cwd', 'strict', 'json', 'mermaid', 'dot', 'explain'],
     examples: [
       ['byakugan graph -C apps/web', 'what does web use?'],
       ['byakugan graph -C apps/web --mermaid > web.mmd', 'the same as a diagram'],
