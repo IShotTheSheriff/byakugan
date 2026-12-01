@@ -234,3 +234,46 @@ bundlers gave builds that match.
 Prints the shortest import chain from an entry to a file (`src/lib/utils.ts`),
 an export (`src/lib/utils.ts#formatDate`), a package file
 (`npm:lodash/partition.js`) or a package (`lodash`).
+
+## `--explain <file>`
+
+`graph`, `hash` and `affected` take `--explain <file>`. The command prints
+what it always prints and also writes the whole graph to `<file>` as JSON.
+Without the option nothing is written, and the fingerprint and the verdict are
+the same either way. With `--workspace`, `<file>` names a directory that gets
+one file per app.
+
+```console
+$ byakugan affected --base origin/main -C apps/web --explain web.explain.json
+```
+
+A manifest holds one hash per fragment, which is all a comparison needs. The
+explain file holds every node of the graph and every edge between them, so a
+viewer can draw why a fragment is used without the repository at hand. On a
+Next.js app of 734 files it is 1.1 MB and adds about 30 ms to a 0.7 s run.
+
+| Field | What it holds |
+| --- | --- |
+| `version`, `byakugan`, `app`, `framework`, `mode`, `fingerprint` | The run: format version (1), tool version, app directory, framework, mode, fingerprint |
+| `files` | Every file a node or fragment names: `key` (root-relative path, or `npm:<package>/<path>`) and `package` for files in `node_modules` |
+| `nodes` | Graph nodes: `kind`, `file` (index into `files`), `name`, and `parent` |
+| `roots` | Indexes of the nodes nothing reached: every entry, then every input. An app has many |
+| `edges` | `[from, to]` pairs of node indexes: `from` asks for `to`. Every edge, not only the shortest chains |
+| `fragments` | The live fragments under the keys a manifest uses: `key`, `hash`, `file`, `line` and `via`, the nodes that make each one live |
+| `affected` | Only with `affected`: `affected`, `base`, `ignored` and `reasons`, each with its `chain` of node indexes from a root to the change |
+| `warnings` | The run's warnings |
+
+A node's `kind` is `entry`, `input`, `module` (the file runs), `export`,
+`binding` (a declaration or an import binding in a file), `type-export`,
+`type-binding` or `pattern` (a computed `import()`). A binding that comes from
+an import has `source`, the specifier it imports from.
+
+The graph is not a tree: a node can have several importers and an app has
+several entries. `parent` is the node that reached a node first, so following
+it from any node leads to a root by the shortest chain, the one `why` and
+`affected` print. Use `parent` to draw a tree and `edges` to list every other
+way in.
+
+`line` is the first line of a declaration, counted from 1. Only declarations
+in project files have it. Paths are relative to the repository root, so a file
+written in CI reads the same on a laptop.
