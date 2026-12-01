@@ -8,6 +8,17 @@ export const RUNS_DIR = join('tmp', 'byakugan');
 export const DEFAULT_ARTIFACT = 'byakugan-explain';
 /** What a downloaded run knows about where it came from. Written by byakugan, next to the explain files. */
 export const RUN_META = 'byakugan-run.json';
+/** The verdict of each explain file, read once from the file and kept beside it: the files can be tens of MB. */
+export const RUN_VERDICTS = 'byakugan-verdicts.json';
+
+/** What `affected --explain` decided for one app. Absent for a file written without a comparison. */
+export interface Verdict {
+  affected: boolean;
+  /** Changes that reach the app. */
+  changes: number;
+  /** Changed files the app does not use. */
+  ignored: number;
+}
 
 export interface RunMeta {
   repo: string;
@@ -29,6 +40,8 @@ export interface SavedRun {
   meta?: RunMeta;
   /** Explain files in the directory, by name. */
   files: string[];
+  /** By file name, only for files from `affected --explain`. Filled by `listRuns(root, { verdicts: true })`. */
+  verdicts?: Record<string, Verdict>;
   /** Newest first: the time CI made it, or the directory's time for runs written locally. */
   time: number;
 }
@@ -159,6 +172,8 @@ export const fetchRun = (
   writeFileSync(join(partial, RUN_META), `${JSON.stringify(meta, null, 2)}\n`);
   rmSync(dest, { recursive: true, force: true });
   renameSync(partial, dest);
+  // Read the verdicts now, while the download is fresh, so the list page opens at once.
+  verdictsOf(dest, readdirSync(dest).filter(f => f.endsWith('.json') && f !== RUN_META && f !== RUN_VERDICTS && RUN_ID.test(f)));
   return id;
 };
 
@@ -175,8 +190,63 @@ const readMeta = (dir: string): RunMeta | undefined => {
   }
 };
 
-/** Every run in `<root>/tmp/byakugan`: each directory with at least one explain file, newest first. */
-export const listRuns = (root: string): SavedRun[] => {
+const verdictOf = (path: string): Verdict | undefined => {
+  try {
+    const affected = (JSON.parse(readText(path) ?? '') as { affected?: { affected?: unknown; reasons?: unknown; ignored?: unknown } }).affected;
+    if (!affected || typeof affected.affected !== 'boolean') return;
+    return {
+      affected: affected.affected,
+      changes: Array.isArray(affected.reasons) ? affected.reasons.length : 0,
+      ignored: Array.isArray(affected.ignored) ? affected.ignored.length : 0,
+    };
+  } catch {
+    return;
+  }
+};
+
+type VerdictCache = Record<string, { size: number; mtime: number; verdict: Verdict | null }>;
+
+/** Reads the cache, parses only the files it lacks or that changed since, and writes it back when it grew. */
+const verdictsOf = (dir: string, files: string[]): Record<string, Verdict> => {
+  let cache: VerdictCache = {};
+  try {
+    const parsed = JSON.parse(readText(join(dir, RUN_VERDICTS)) ?? '{}') as unknown;
+    if (parsed && typeof parsed === 'object') cache = parsed as VerdictCache;
+  } catch {
+    cache = {};
+  }
+  const out: Record<string, Verdict> = {};
+  let dirty = false;
+  for (const file of files) {
+    let stat;
+    try {
+      stat = statSync(join(dir, file));
+    } catch {
+      continue;
+    }
+    let entry = cache[file];
+    if (!entry || entry.size !== stat.size || entry.mtime !== stat.mtimeMs) {
+      entry = { size: stat.size, mtime: stat.mtimeMs, verdict: verdictOf(join(dir, file)) ?? null };
+      cache[file] = entry;
+      dirty = true;
+    }
+    if (entry.verdict) out[file] = entry.verdict;
+  }
+  if (dirty) {
+    try {
+      writeFileSync(join(dir, RUN_VERDICTS), `${JSON.stringify(cache)}\n`);
+    } catch {
+      // A read-only directory still gets its verdicts, read again next time.
+    }
+  }
+  return out;
+};
+
+/**
+ * Every run in `<root>/tmp/byakugan`: each directory with at least one explain file, newest first.
+ * `verdicts` adds each app's verdict, for the list page; the first listing of a run reads its files.
+ */
+export const listRuns = (root: string, options: { verdicts?: boolean } = {}): SavedRun[] => {
   const store = join(root, RUNS_DIR);
   let names: string[];
   try {
@@ -196,12 +266,13 @@ export const listRuns = (root: string): SavedRun[] => {
     }
     if (!stat.isDirectory()) continue;
     const files = readdirSync(dir)
-      .filter(f => f.endsWith('.json') && f !== RUN_META && RUN_ID.test(f))
+      .filter(f => f.endsWith('.json') && f !== RUN_META && f !== RUN_VERDICTS && RUN_ID.test(f))
       .sort();
     if (!files.length) continue;
     const meta = readMeta(dir);
     const created = meta?.created ? Date.parse(meta.created) : NaN;
-    runs.push({ id, ...(meta ? { meta } : {}), files, time: Number.isNaN(created) ? stat.mtimeMs : created });
+    const verdicts = options.verdicts ? verdictsOf(dir, files) : undefined;
+    runs.push({ id, ...(meta ? { meta } : {}), files, ...(verdicts ? { verdicts } : {}), time: Number.isNaN(created) ? stat.mtimeMs : created });
   }
   return runs.sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));
 };

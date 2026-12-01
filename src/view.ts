@@ -47,7 +47,7 @@ export const viewServer = (source: string | ViewSource): Server => {
     if (path === '/' || path === '/index.html') return send(200, 'text/html; charset=utf-8', viewerPage());
     if (path === '/runs.json') {
       if (!('root' in from)) return send(404, 'text/plain; charset=utf-8', 'not found\n');
-      return send(200, 'application/json; charset=utf-8', JSON.stringify(listRuns(from.root)));
+      return send(200, 'application/json; charset=utf-8', JSON.stringify(listRuns(from.root, { verdicts: true })));
     }
     if (path === '/explain.json') {
       const file = 'file' in from ? from.file : runFile(from.root, url.searchParams.get('run') ?? '', url.searchParams.get('file') ?? '');

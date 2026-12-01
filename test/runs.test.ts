@@ -4,10 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { fetchRun, listRuns, parseRunTarget, RUN_META, RUNS_DIR, type Gh } from '../src/runs.ts';
+import { fetchRun, listRuns, parseRunTarget, RUN_META, RUN_VERDICTS, RUNS_DIR, type Gh } from '../src/runs.ts';
 import { viewServer } from '../src/view.ts';
 
 const EXPLAIN = JSON.stringify({ version: 1, app: 'apps/web', files: [], nodes: [], roots: [], edges: [], fragments: [], warnings: [] });
+const HIT = JSON.stringify({ ...JSON.parse(EXPLAIN), affected: { affected: true, reasons: [{ kind: 'source', key: 'a.ts', detail: 'x', chain: [] }], ignored: [] } });
+const MISS = JSON.stringify({ ...JSON.parse(EXPLAIN), app: 'apps/api', affected: { affected: false, reasons: [], ignored: [{ path: 'bun.lock', fragments: [] }] } });
 
 /** A gh that answers from a table, records each call, and writes an artifact on `run download`. */
 const fakeGh = (answers: Record<string, unknown>, artifact: Record<string, string> = { 'apps__web.json': EXPLAIN }) => {
@@ -96,7 +98,7 @@ describe('fetchRun', () => {
 
 describe('saved runs in the viewer', () => {
   const root = mkdtempSync(join(tmpdir(), 'byakugan-runs-'));
-  fetchRun(root, { pr: 12 }, { gh: fakeGh(answers, { 'apps__web.json': EXPLAIN, 'apps__api.json': EXPLAIN }).gh });
+  fetchRun(root, { pr: 12 }, { gh: fakeGh(answers, { 'apps__web.json': HIT, 'apps__api.json': MISS }).gh });
   // A run written by hand with --explain, without where it came from.
   mkdirSync(join(root, RUNS_DIR, 'local'), { recursive: true });
   writeFileSync(join(root, RUNS_DIR, 'local', 'web.json'), EXPLAIN);
@@ -117,14 +119,32 @@ describe('saved runs in the viewer', () => {
     assert.equal(runs.find(r => r.id === 'pr-12-run-777')?.meta?.pr, 12);
   });
 
+  test('gives each app its verdict, read once and kept beside the files', async () => {
+    const dir = join(root, RUNS_DIR, 'pr-12-run-777');
+    // The download already read them.
+    assert.ok(existsSync(join(dir, RUN_VERDICTS)));
+    const base = await ready;
+    const list = (await (await fetch(`${base}/runs.json`)).json()) as { id: string; verdicts?: Record<string, unknown> }[];
+    assert.deepEqual(list.find(r => r.id === 'pr-12-run-777')?.verdicts, {
+      'apps__api.json': { affected: false, changes: 0, ignored: 1 },
+      'apps__web.json': { affected: true, changes: 1, ignored: 0 },
+    });
+    // A file from `graph --explain` has no verdict.
+    assert.deepEqual(list.find(r => r.id === 'local')?.verdicts, {});
+    // A file that changes is read again.
+    writeFileSync(join(dir, 'apps__api.json'), HIT.replace('"source"', '"source" '));
+    assert.equal(listRuns(root, { verdicts: true }).find(r => r.id === 'pr-12-run-777')?.verdicts?.['apps__api.json']?.affected, true);
+    writeFileSync(join(dir, 'apps__api.json'), MISS);
+  });
+
   test('serves a run file by run and name, and no other path', async () => {
     const base = await ready;
     const list = (await (await fetch(`${base}/runs.json`)).json()) as { id: string }[];
     assert.equal(list.length, 2);
     const ok = await fetch(`${base}/explain.json?run=pr-12-run-777&file=apps__web.json`);
     assert.equal(ok.status, 200);
-    assert.equal(await ok.text(), EXPLAIN);
-    for (const bad of ['run=pr-12-run-777&file=byakugan-run.json', 'run=..&file=package.json', 'run=local&file=../pr-12-run-777/apps__web.json', 'run=local&file=notes.txt', '']) {
+    assert.equal(await ok.text(), HIT);
+    for (const bad of ['run=pr-12-run-777&file=byakugan-run.json', 'run=pr-12-run-777&file=byakugan-verdicts.json', 'run=..&file=package.json', 'run=local&file=../pr-12-run-777/apps__web.json', 'run=local&file=notes.txt', '']) {
       assert.equal((await fetch(`${base}/explain.json?${bad}`)).status, 404, bad);
     }
   });
