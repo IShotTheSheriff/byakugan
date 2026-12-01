@@ -54,7 +54,7 @@ jobs:
         run: npm run build --workspace web
 
       - if: github.event_name == 'push'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: byakugan-web-${{ github.sha }}
           path: .byakugan/web.json

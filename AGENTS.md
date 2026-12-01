@@ -81,8 +81,15 @@ docs/limits.md its limits; read both first.
   file keys, never absolute. Names the walk asked for and never entered
   (locals, globals) stay out unless a reason names one. A change to the shape
   bumps `EXPLAIN_VERSION`; docs/commands.md has the field table.
-- `src/view.ts`, `viewer/index.html`: `byakugan view <file>`, a server on
-  127.0.0.1 for one explain file, and the page that draws it. The page is one
+- `src/runs.ts`: `byakugan view <pull request>`. Asks gh for the newest run
+  of the pull request's head commit with the `byakugan-explain` artifact and
+  downloads it into `tmp/byakugan/<id>` with a `byakugan-run.json`. gh runs
+  without a shell, and tests pass a fake `Gh`. `listRuns` and `runFile` are
+  the only way the server finds a saved file: a request names a run and a
+  file from that list, never a path.
+- `src/view.ts`, `viewer/index.html`: `byakugan view`, a server on
+  127.0.0.1 for one explain file or the saved runs, and the page that draws
+  it. The page is one
   file with inline CSS and JavaScript, no build step and no dependency, and
   it ships in the npm package. Its look copies the thread tree of Kimiko
   (`web/src/tree.tsx` and the `.tree-*` rules there): keep the two alike.

@@ -41,7 +41,7 @@ jobs:
       # The graph of each app, to open with `byakugan view` after
       # `gh run download <run-id> --name byakugan-explain`.
       - if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: byakugan-explain
           path: byakugan-explain/

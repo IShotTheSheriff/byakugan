@@ -139,6 +139,18 @@ svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: v
   background: radial-gradient(closest-side, oklch(0.62 calc(var(--c) * 3.4) var(--h) / 0.17), transparent);
   transition: left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+a.crumb, a.tree-act { text-decoration: none; }
+.runs { position: absolute; inset: 0; overflow-y: auto; padding: 24px 16px 48px; }
+.runs-list { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.runs-head { display: flex; align-items: baseline; gap: 12px; margin: 8px 4px 4px; }
+.run-card {
+  --c: 0.02; border-radius: 18px; border: 1px solid; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+  background: oklch(0.225 var(--c) var(--h)); border-color: oklch(0.62 calc(var(--c) * 2.2) var(--h) / 0.32);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 24px -12px oklch(0 0 0 / 0.6);
+}
+.run-card.here { border-color: oklch(0.78 calc(var(--c) * 2.8) var(--h) / 0.75); background: oklch(0.255 calc(var(--c) * 1.25) var(--h)); }
+.run-apps { display: flex; flex-wrap: wrap; gap: 6px; }
+.run-apps a { font-family: var(--mono); }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: var(--muted-foreground); text-align: center; padding: 24px; }
 @media (prefers-reduced-motion: reduce) {
   .tree-wire-hot { animation: none; }
@@ -149,7 +161,10 @@ svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: v
 <body>
 <div class="tree-root">
   <div class="bar">
+    <a id="allRuns" class="crumb" href="./" hidden>Runs</a>
+    <span id="allRunsSep" class="sep" hidden>/</span>
     <div id="crumbs" class="row grow" style="gap:4px"></div>
+    <a id="prLink" class="tree-act" target="_blank" rel="noopener noreferrer" hidden></a>
     <div class="search">
       <input id="q" type="search" placeholder="Find a file, export or change  /" autocomplete="off" spellcheck="false">
       <div id="results" class="results" hidden></div>
@@ -910,10 +925,92 @@ const open = text => {
   if (E.version !== 1) return fail(`This viewer reads format 1 and the file has format ${E.version}.`);
   start(E);
 };
-fetch('explain.json')
-  .then(r => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-  .then(open)
-  .catch(() => fail('No explain file here.'));
+
+/* ---------- saved runs: `byakugan view <pull request>` keeps each download in tmp/byakugan ---------- */
+const params = new URLSearchParams(location.search);
+const webUrl = u => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : undefined);
+/** `apps__web.json` is the file of apps/web: --explain with --workspace names files that way. */
+const appOf = name => {
+  const app = name.replace(/\.json$/, '').replaceAll('__', '/');
+  return app === 'root' ? '.' : app;
+};
+const runPage = (run, file) => `?run=${encodeURIComponent(run.id)}${file ? `&file=${encodeURIComponent(file)}` : ''}`;
+const link = (cls, text, href, outside) => {
+  const a = el('a', cls, text);
+  if (href) a.href = href;
+  if (outside) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+  return a;
+};
+
+function showRuns(runs, current) {
+  $('empty').hidden = true;
+  // Search and the legend belong to a tree, and the list has none.
+  $('q').parentElement.hidden = true;
+  $('helpBtn').hidden = true;
+  document.title = 'Runs · byakugan explain';
+  const box = el('div', 'runs');
+  const list = el('div', 'runs-list');
+  const head = el('div', 'runs-head');
+  head.append(el('span', 'title-kid', 'Saved runs'), el('span', 'sub', `${plural(runs.length, 'run', 'runs')} in tmp/byakugan. Pick an app.`));
+  list.append(head);
+  for (const run of runs) {
+    const meta = run.meta ?? {};
+    const card = el('div', 'run-card' + (run.id === current ? ' here' : ''));
+    card.style.setProperty('--h', String((120 + (hash(run.id) % 300)) % 360));
+    const top = el('div', 'row');
+    top.append(el('span', 'title-kid truncate grow', meta.title ?? run.id));
+    const pr = webUrl(meta.prUrl);
+    if (pr && Number.isInteger(meta.pr)) top.append(link('tree-act', `PR #${meta.pr} ↗`, pr, true));
+    const ci = webUrl(meta.runUrl);
+    if (ci) top.append(link('tree-act', 'CI run ↗', ci, true));
+    const sub = [meta.repo, meta.branch, typeof meta.sha === 'string' ? meta.sha.slice(0, 7) : undefined, new Date(run.time).toLocaleString()].filter(Boolean).join(' · ');
+    const apps = el('div', 'run-apps');
+    for (const file of run.files) apps.append(link('tree-act', appOf(file), runPage(run, file)));
+    card.append(top, el('div', 'sub truncate', sub), apps);
+    list.append(card);
+  }
+  box.append(list);
+  $('stage').append(box);
+}
+
+function showRun(run) {
+  $('allRuns').hidden = false;
+  $('allRunsSep').hidden = false;
+  const meta = run.meta ?? {};
+  const pr = webUrl(meta.prUrl);
+  const ci = webUrl(meta.runUrl);
+  const a = $('prLink');
+  if (pr && Number.isInteger(meta.pr)) {
+    a.textContent = `PR #${meta.pr} ↗`;
+    a.href = pr;
+  } else if (ci) {
+    a.textContent = 'CI run ↗';
+    a.href = ci;
+  } else return;
+  if (typeof meta.title === 'string') a.title = meta.title;
+  a.hidden = false;
+}
+
+const load = url =>
+  fetch(url)
+    .then(r => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then(open);
+
+fetch('runs.json')
+  .then(r => (r.ok ? r.json() : undefined))
+  .catch(() => undefined)
+  .then(runs => {
+    // One file: `byakugan view <file>`.
+    if (!Array.isArray(runs)) return load('explain.json').catch(() => fail('No explain file here.'));
+    const run = runs.find(r => r.id === params.get('run'));
+    const file = run && (run.files.includes(params.get('file')) ? params.get('file') : run.files.length === 1 ? run.files[0] : undefined);
+    if (!run || !file) return runs.length ? showRuns(runs, run?.id) : fail('No saved runs yet. Download one with: byakugan view <pull request>');
+    showRun(run);
+    return load(`explain.json${runPage(run, file)}`).catch(() => fail('This run has no readable explain file.'));
+  });
 </script>
 </body>
 </html>

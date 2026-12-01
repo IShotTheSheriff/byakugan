@@ -17,6 +17,7 @@ export const OPTIONS = {
   each: { flag: '--each <glob>', text: 'One verdict per matching file (a test, a story) instead of one per app. Repeatable' },
   maps: { flag: '--maps', text: 'Compare source maps too' },
   port: { flag: '--port <number>', text: 'Port for the viewer (default: 4319). 0 picks a free one' },
+  artifact: { flag: '--artifact <name>', text: 'Name of the CI artifact with the explain files (default: byakugan-explain)' },
   help: { flag: '-h, --help', text: 'Show help for the command' },
   version: { flag: '-v, --version', text: 'Print the version' },
 } as const;
@@ -125,14 +126,16 @@ export const COMMANDS: Command[] = [
   },
   {
     name: 'view',
-    summary: 'Open a file written with --explain as a tree in the browser',
-    usage: ['byakugan view <file> [--port <number>]'],
+    summary: 'Open a file written with --explain, or the one a pull request\'s CI saved, as a tree in the browser',
+    usage: ['byakugan view <file> [--port <number>]', 'byakugan view <pull request> [--artifact <name>] [--port <number>]', 'byakugan view'],
     about:
-      'Serves a viewer for one explain file on this machine and prints its address. The tree starts at the app: every entry is a branch, and each step down is one import, export or declaration. After affected --explain, the changes are listed first and their chains are marked. The server runs until you stop it with Ctrl+C, and reads the file again on every reload.',
-    options: ['port'],
+      'Serves a viewer on this machine and prints its address. Given a pull request (its number or address) or a workflow run address, it downloads the explain files CI uploaded, through gh, into tmp/byakugan at the repository root, and opens them; that directory keeps every run downloaded before, and plain byakugan view lists them. The tree starts at the app: every entry is a branch, and each step down is one import, export or declaration. After affected --explain, the changes are listed first and their chains are marked. The server runs until you stop it with Ctrl+C, and reads the file again on every reload.',
+    options: ['port', 'artifact'],
     examples: [
       ['byakugan affected --base origin/main -C apps/web --explain web.json', 'write the file'],
       ['byakugan view web.json', 'then look at it'],
+      ['byakugan view 128', 'the graph CI saved for pull request 128'],
+      ['byakugan view', 'every run downloaded before'],
     ],
     exits: [[0, 'the server was stopped']],
   },

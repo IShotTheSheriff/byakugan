@@ -37,3 +37,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: ./bin/byakugan.js -C test/fixtures/basic
+      # The graph of a fixture as an artifact, so `byakugan view <pull request>` has a run to
+      # download in this repository.
+      - if: matrix.node == 24
+        run: ./bin/byakugan.js graph -C test/fixtures/basic --explain byakugan-explain/basic.json
+      - if: matrix.node == 24
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: byakugan-explain
+          path: byakugan-explain/
+          retention-days: 7

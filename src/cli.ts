@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareBuilds } from './compare.ts';
@@ -12,7 +12,9 @@ import { doctorOk, doctorReport, formatDoctor, type DoctorReport } from './docto
 import { COMMAND_NAMES, COMMANDS, OPTIONS, commandHelp, findCommand, mainHelp, type OptionName } from './help.ts';
 import { closest, colorEnabled, createStyle } from './ui.ts';
 import { toolVersion } from './version.ts';
-import { DEFAULT_VIEW_PORT, openBrowser, startView } from './view.ts';
+import { gitRoot } from './git.ts';
+import { RUNS_DIR, fetchRun, listRuns, parseRunTarget } from './runs.ts';
+import { DEFAULT_VIEW_PORT, openBrowser, startView, type ViewSource } from './view.ts';
 import { workspaceApps } from './workspace.ts';
 
 /** A mistake in how byakugan was called, or a setup problem with a known fix. Exits with 2. */
@@ -83,6 +85,7 @@ interface Values {
   verbose?: boolean;
   strict?: boolean;
   cwd?: string;
+  artifact?: string;
 }
 
 const messageOf = (error: unknown) => String((error as Error).message ?? error);
@@ -197,6 +200,7 @@ const PARSE_OPTIONS = {
   each: { type: 'string', multiple: true },
   maps: { type: 'boolean' },
   port: { type: 'string' },
+  artifact: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -290,14 +294,38 @@ const main = (argv: string[]): number => {
     return 0;
   }
   if (command === 'view') {
-    if (!target) throw new UsageError('view needs an explain file', 'Write one with: byakugan affected --base origin/main --explain <file>', command);
     const port = values.port === undefined ? DEFAULT_VIEW_PORT : Number(values.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port must be a number from 0 to 65535, not ${values.port ?? ''}`, undefined, command);
+    const root = gitRoot(process.cwd()) ?? process.cwd();
+    let source: ViewSource;
+    let page = '';
+    let what: string;
+    if (target !== undefined && existsSync(target)) {
+      source = { file: target };
+      what = target;
+    } else if (target !== undefined) {
+      const asked = parseRunTarget(target);
+      if (!asked) {
+        throw new UsageError(`${target}: no such file, and not a pull request or a workflow run`, 'Give an explain file, a pull request number (12) or address, or a workflow run address', command);
+      }
+      const id = fetchRun(root, asked, { artifact: values.artifact, log: line => console.error(err.dim(safe(line))) });
+      const files = listRuns(root).find(r => r.id === id)?.files ?? [];
+      page = `?run=${encodeURIComponent(id)}${files.length === 1 ? `&file=${encodeURIComponent(files[0])}` : ''}`;
+      source = { root };
+      what = join(RUNS_DIR, id);
+    } else {
+      if (!listRuns(root).length) {
+        throw new UsageError(`no saved runs in ${join(root, RUNS_DIR)}`, 'Download one with: byakugan view <pull request number or address>, or open a file: byakugan view <file>', command);
+      }
+      source = { root };
+      what = RUNS_DIR;
+    }
     startView(
-      target,
+      source,
       port,
-      url => {
-        console.log(`byakugan: viewing ${safe(target)} at ${url}`);
+      base => {
+        const url = `${base}${page}`;
+        console.log(`byakugan: viewing ${safe(what)} at ${url}`);
         console.error(err.dim('Stop with Ctrl+C.'));
         if (process.stdout.isTTY) openBrowser(url);
       },
