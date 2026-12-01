@@ -277,3 +277,35 @@ way in.
 `line` is the first line of a declaration, counted from 1. Only declarations
 in project files have it. Paths are relative to the repository root, so a file
 written in CI reads the same on a laptop.
+
+## `byakugan view <file>`
+
+Opens a file written with `--explain` as a tree in the browser.
+
+```console
+$ byakugan affected --base origin/main -C apps/web --explain web.json
+$ byakugan view web.json
+byakugan: viewing web.json at http://127.0.0.1:4319/
+```
+
+The server listens on this machine only and runs until Ctrl+C. It reads the
+file again on every reload, so run the command that writes it once more and
+refresh the page. `--port <number>` picks another port, and `--port 0` a free
+one.
+
+The tree starts at the app. Its branches are the changes (after `affected`),
+then every entry, then the inputs. Each step down is one node of the graph: a
+file that runs, an export, an import binding or a declaration. The card in the
+middle is where you are, its branches are on the right, and the next level
+shows beside the branch you point at.
+
+- An amber `Δ2` counts the changes at or below a node, and the wires that lead
+  to a change are dashed amber. From the root, follow them to see which entry a
+  change reaches. Enter on a change in the list jumps to the changed declaration.
+- A blue `↘3` means three nodes ask for this one. The tree shows it under the
+  first. The `importers` button on its card lists all of them.
+- Arrow keys or `h` `j` `k` `l` move, `/` searches files, exports and changes.
+
+The page is one HTML file with no dependencies and loads nothing from the
+network. It also opens without the server: when it finds no file, it asks for
+one.

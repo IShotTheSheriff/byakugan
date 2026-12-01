@@ -12,6 +12,7 @@ import { doctorOk, doctorReport, formatDoctor, type DoctorReport } from './docto
 import { COMMAND_NAMES, COMMANDS, OPTIONS, commandHelp, findCommand, mainHelp, type OptionName } from './help.ts';
 import { closest, colorEnabled, createStyle } from './ui.ts';
 import { toolVersion } from './version.ts';
+import { DEFAULT_VIEW_PORT, openBrowser, startView } from './view.ts';
 import { workspaceApps } from './workspace.ts';
 
 /** A mistake in how byakugan was called, or a setup problem with a known fix. Exits with 2. */
@@ -195,6 +196,7 @@ const PARSE_OPTIONS = {
   strict: { type: 'boolean' },
   each: { type: 'string', multiple: true },
   maps: { type: 'boolean' },
+  port: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -285,6 +287,27 @@ const main = (argv: string[]): number => {
 
   if (command === 'guide') {
     process.stdout.write(guideText());
+    return 0;
+  }
+  if (command === 'view') {
+    if (!target) throw new UsageError('view needs an explain file', 'Write one with: byakugan affected --base origin/main --explain <file>', command);
+    const port = values.port === undefined ? DEFAULT_VIEW_PORT : Number(values.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port must be a number from 0 to 65535, not ${values.port ?? ''}`, undefined, command);
+    startView(
+      target,
+      port,
+      url => {
+        console.log(`byakugan: viewing ${safe(target)} at ${url}`);
+        console.error(err.dim('Stop with Ctrl+C.'));
+        if (process.stdout.isTTY) openBrowser(url);
+      },
+      error => {
+        const busy = (error as { code?: string }).code === 'EADDRINUSE';
+        console.error(`byakugan: ${err.paint(['bold', 'red'], 'error:')} ${safe(busy ? `port ${port} is in use` : messageOf(error))}`);
+        if (busy) console.error(`  ${err.cyan('hint:')} Pick another with --port, or --port 0 for a free one.`);
+        process.exitCode = 2;
+      }
+    );
     return 0;
   }
   if (command === 'compare') {

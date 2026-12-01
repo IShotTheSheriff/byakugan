@@ -16,6 +16,7 @@ export const OPTIONS = {
   strict: { flag: '--strict', text: 'Promise the same build output, not only the same behavior. Same as "mode": "strict"' },
   each: { flag: '--each <glob>', text: 'One verdict per matching file (a test, a story) instead of one per app. Repeatable' },
   maps: { flag: '--maps', text: 'Compare source maps too' },
+  port: { flag: '--port <number>', text: 'Port for the viewer (default: 4319). 0 picks a free one' },
   help: { flag: '-h, --help', text: 'Show help for the command' },
   version: { flag: '-v, --version', text: 'Print the version' },
 } as const;
@@ -121,6 +122,19 @@ export const COMMANDS: Command[] = [
     ],
     exits: [[0, 'the graph was printed']],
     json: '{ root, dir, framework, fingerprint, entries, inputs, files, packages, tracked, env, unresolved, warnings, stats }',
+  },
+  {
+    name: 'view',
+    summary: 'Open a file written with --explain as a tree in the browser',
+    usage: ['byakugan view <file> [--port <number>]'],
+    about:
+      'Serves a viewer for one explain file on this machine and prints its address. The tree starts at the app: every entry is a branch, and each step down is one import, export or declaration. After affected --explain, the changes are listed first and their chains are marked. The server runs until you stop it with Ctrl+C, and reads the file again on every reload.',
+    options: ['port'],
+    examples: [
+      ['byakugan affected --base origin/main -C apps/web --explain web.json', 'write the file'],
+      ['byakugan view web.json', 'then look at it'],
+    ],
+    exits: [[0, 'the server was stopped']],
   },
   {
     name: 'compare',
