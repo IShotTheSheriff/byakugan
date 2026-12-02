@@ -104,24 +104,71 @@ const startNodes = (graph: UsageGraph, reason: AffectedReason): string[] | undef
 };
 
 /**
+ * The strongly connected components of the part of the graph `roots` reach, in topological order:
+ * a component comes after every component with an edge into it. Tarjan's algorithm, iterative, so
+ * a deep graph cannot overflow the stack.
+ */
+const componentsInOrder = (roots: string[], forward: Map<string, string[]>): string[][] => {
+  const indexOf = new Map<string, number>();
+  const low = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const components: string[][] = [];
+  const frames: { id: string; next: number }[] = [];
+  for (const root of roots) {
+    if (indexOf.has(root)) continue;
+    indexOf.set(root, indexOf.size);
+    low.set(root, indexOf.size - 1);
+    stack.push(root);
+    onStack.add(root);
+    frames.push({ id: root, next: 0 });
+    while (frames.length > 0) {
+      const frame = frames[frames.length - 1];
+      const tos = forward.get(frame.id) ?? [];
+      if (frame.next < tos.length) {
+        const to = tos[frame.next++];
+        if (!indexOf.has(to)) {
+          indexOf.set(to, indexOf.size);
+          low.set(to, indexOf.size - 1);
+          stack.push(to);
+          onStack.add(to);
+          frames.push({ id: to, next: 0 });
+        } else if (onStack.has(to)) {
+          low.set(frame.id, Math.min(low.get(frame.id) as number, indexOf.get(to) as number));
+        }
+        continue;
+      }
+      frames.pop();
+      const parent = frames[frames.length - 1];
+      if (parent) low.set(parent.id, Math.min(low.get(parent.id) as number, low.get(frame.id) as number));
+      if (low.get(frame.id) !== indexOf.get(frame.id)) continue;
+      const component: string[] = [];
+      for (;;) {
+        const id = stack.pop() as string;
+        onStack.delete(id);
+        component.push(id);
+        if (id === frame.id) break;
+      }
+      components.push(component);
+    }
+  }
+  // Tarjan finishes a component after every component it reaches.
+  return components.reverse();
+};
+
+/**
  * Per matched file, a fingerprint of the fragments that file reaches: its own slice of the graph.
  * A fragment that a config entry, an input or a tracked package version reaches belongs to every
  * file, as in `entriesReaching`.
  *
  * Root sets flow forward over the graph as bitsets, one bit per matched file plus one for "every
- * file", until nothing changes. Then each fragment joins the fingerprint of every file whose bit
- * one of its vias holds.
+ * file", in one pass over its cycles in topological order. Then each fragment joins the
+ * fingerprint of every file whose bit one of its vias holds.
  */
 export const eachFingerprints = (graph: UsageGraph, each: string[]): Record<string, string> => {
   const index = new Map(each.map((file, i) => [file, i]));
   const everyone = each.length;
   const words = (each.length + 32) >>> 5;
-  const sets = new Map<string, Uint32Array>();
-  const setOf = (id: string) => {
-    let set = sets.get(id);
-    if (!set) sets.set(id, (set = new Uint32Array(words)));
-    return set;
-  };
   const forward = new Map<string, string[]>();
   for (const [id, froms] of graph.reachedFrom) {
     for (const from of froms) {
@@ -130,28 +177,35 @@ export const eachFingerprints = (graph: UsageGraph, each: string[]): Record<stri
       else forward.set(from, [id]);
     }
   }
-  const work: string[] = [];
+  const rootBits = new Map<string, number>();
   for (const [id, parent] of graph.parents) {
     if (parent !== null) continue;
     const { kind, file } = parseNodeId(id);
-    const bit = kind === 'S' ? (index.get(file) ?? everyone) : everyone;
-    setOf(id)[bit >>> 5] |= 1 << (bit & 31);
-    work.push(id);
+    rootBits.set(id, kind === 'S' ? (index.get(file) ?? everyone) : everyone);
   }
-  while (work.length > 0) {
-    const id = work.pop() as string;
-    const from = setOf(id);
-    for (const to of forward.get(id) ?? []) {
-      const set = setOf(to);
-      let grew = false;
-      for (let w = 0; w < words; w++) {
-        const next = set[w] | from[w];
-        if (next !== set[w]) {
-          set[w] = next;
-          grew = true;
-        }
+  // Every node of a cycle reaches every other, so a component shares one set. Components in
+  // topological order settle in one pass. Pushing nodes until nothing grew outgrew the largest
+  // array V8 allows on a monorepo with 1,114 test files, and sweeping until nothing grew took
+  // over 3,000 passes there, through long import cycles.
+  const sets = new Map<string, Uint32Array>();
+  const components = componentsInOrder([...rootBits.keys()], forward);
+  for (const component of components) {
+    // Predecessors pushed into members one by one; the component takes the union.
+    const set = new Uint32Array(words);
+    for (const id of component) {
+      const pushed = sets.get(id);
+      if (pushed) for (let w = 0; w < words; w++) set[w] |= pushed[w];
+      const bit = rootBits.get(id);
+      if (bit !== undefined) set[bit >>> 5] |= 1 << (bit & 31);
+    }
+    for (const id of component) sets.set(id, set);
+    for (const id of component) {
+      for (const to of forward.get(id) ?? []) {
+        let target = sets.get(to);
+        if (target === set) continue;
+        if (!target) sets.set(to, (target = new Uint32Array(words)));
+        for (let w = 0; w < words; w++) target[w] |= set[w];
       }
-      if (grew) work.push(to);
     }
   }
   const hashes = each.map(() => createHash('sha256'));

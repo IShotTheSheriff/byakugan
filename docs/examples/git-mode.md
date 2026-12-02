@@ -138,6 +138,8 @@ byakugan affected --each 'src/**/*.test.ts' --base-manifest out/tests.json --exi
 | same | Manifest saved in `behavior` mode, run in `strict` | selects all | [select.test.ts:201](../../test/select.test.ts#L201) |
 | same | Manifest saved without per-file fingerprints | selects all | [select.test.ts:209](../../test/select.test.ts#L209) |
 | same | Edit `src/ui/Button.ts` | the fingerprint of `button.test.ts` moves, the other three stay the same | [select.test.ts:215](../../test/select.test.ts#L215) |
+| 40 modules import each other in a ring, `ring.test.ts` imports the ring, `up.test.ts` imports `up.ts`, which imports the ring, `leaf.test.ts` imports `leaf.ts`, which one ring module imports | Edit a ring module | selects `ring.test.ts` and `up.test.ts` | [select.test.ts:409](../../test/select.test.ts#L409) |
+| same | Edit `leaf.ts` | selects all three | [select.test.ts:414](../../test/select.test.ts#L414) |
 | CLI, `src/math.ts` exports `add` and `sub`, one test file for each | No change | prints nothing | [cli.test.ts:213](../../test/cli.test.ts#L213) |
 | same | Replace `src/sub.test.ts` with `console.log(1);` | prints only `src/sub.test.ts`, exit code 1 | [cli.test.ts:213](../../test/cli.test.ts#L213) |
 | same | The manifest came from `hash` without `--each` | exit code 2, error `has no per-file fingerprints` | [cli.test.ts:225](../../test/cli.test.ts#L225) |
