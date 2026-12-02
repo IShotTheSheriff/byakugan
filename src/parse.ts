@@ -1,4 +1,4 @@
-import { parseSync, visitorKeys } from 'oxc-parser';
+import { parseSync, rawTransferSupported, visitorKeys } from 'oxc-parser';
 import { isInNodeModules } from './resolve.ts';
 
 /** Names a piece of code refers to. Collected per top-level declaration. */
@@ -515,6 +515,29 @@ const computedKeys = (expression: unknown): unknown[] => {
 
 type ParseResult = ReturnType<typeof parseSync>;
 
+/**
+ * oxc hands the syntax tree over as JSON, and reading it back costs more than the parse. Raw
+ * transfer reads the tree from the parser's memory instead: the same tree, about four times
+ * faster. Node 22 and later have it, Bun does not and keeps JSON. oxc calls it experimental, so
+ * `BYAKUGAN_RAW_TRANSFER=0` turns it off, and test/cli.test.ts checks both give one fingerprint.
+ */
+const RAW_TRANSFER = process.env.BYAKUGAN_RAW_TRANSFER !== '0' && rawTransferSupported();
+const JSON_OPTIONS: NonNullable<Parameters<typeof parseSync>[2]> = { sourceType: 'unambiguous' };
+// `experimentalRawTransfer` is not in the package's types yet.
+const RAW_OPTIONS = { ...JSON_OPTIONS, experimentalRawTransfer: true } as typeof JSON_OPTIONS;
+
+const parseSource = (file: string, source: string): ParseResult => {
+  if (RAW_TRANSFER) {
+    try {
+      return parseSync(file, source, RAW_OPTIONS);
+    } catch {
+      // Raw transfer reads the tree with recursion, and code nested thousands deep overflows the
+      // stack. JSON.parse has no such limit.
+    }
+  }
+  return parseSync(file, source, JSON_OPTIONS);
+};
+
 const REQUIRE_CALL = /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 /** Fatal parse errors leave an empty AST; the module record still lists static imports. */
@@ -771,7 +794,7 @@ const sourceText = (file: string, source: string, result: ParseResult, options: 
 
 export const parseModule = (file: string, source: string, options: ParseOptions = {}): ParseOutcome => {
   sawJsx = false;
-  const result = parseSync(file, source, { sourceType: 'unambiguous' });
+  const result = parseSource(file, source);
   const errors = result.errors.map(e => e.message);
   if (errors.length > 0) return { module: parseErrorFallback(source, result), errors };
   const pragmas = jsxPragmas(result);

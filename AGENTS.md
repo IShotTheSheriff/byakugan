@@ -109,6 +109,9 @@ docs/limits.md its limits; read both first.
 - `src/cli.ts`: argument parsing and the commands. A usage mistake throws
   `UsageError` with a `hint`, and the last lines of the file print every error
   as `byakugan: error: …` plus `hint:` and `help:`, or as JSON with `--json`.
+  `--then` splits the arguments into commands that run one after another and
+  share `runCache`, the `ModuleCache` of the process. `--output` swaps
+  `console.log` for one command, so print results with `console.log` only.
 - `src/help.ts`: `OPTIONS` and `COMMANDS`, the one source for `--help`, for
   the check that an option belongs to its command, and for "did you mean".
 - `src/doctor.ts`: `byakugan doctor`. `RULES` sorts graph warnings into
@@ -126,7 +129,12 @@ docs/limits.md its limits; read both first.
   `src/glob.ts`: `globMatcher` and `safeGlob`, linear-time matching and a
   crawler that stays inside the git root. A link into a directory the crawl
   already lists comes back as the link itself, which `markInput` hashes by its
-  target.
+  target. The crawl does not read a plain directory that `globUnder` says no
+  pattern can match under.
+- Fingerprints must not depend on the runtime. `parseSource` (parse.ts) uses
+  oxc's raw transfer on Node and JSON on Bun, and test/cli.test.ts checks they
+  agree. Built-in modules come from a fixed list in resolve.ts, since Bun's
+  `isBuiltin` also names `undici` and `ws`.
 
 ## Rules
 

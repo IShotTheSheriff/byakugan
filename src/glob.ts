@@ -152,6 +152,63 @@ const compileExpanded = (pattern: string, dot: boolean): ((segments: string[]) =
 };
 
 /**
+ * Whether one brace-free pattern can match a path under a directory, given as its segments. Same
+ * rules as `compileExpanded`, stopped early: a part must be left for the file name.
+ */
+const compileUnder = (pattern: string, dot: boolean): ((segments: string[]) => boolean) => {
+  const raw = pattern.split('/').filter((p, i, all) => !(p === '**' && all[i - 1] === '**'));
+  const parts = raw.map(p => (p === '**' ? null : segmentMatcher(p, dot)));
+  const n = parts.length;
+  return (segments: string[]) => {
+    // at[i]: the first i parts can take the segments read so far.
+    let at = new Uint8Array(n + 1);
+    at[0] = 1;
+    for (const segment of segments) {
+      const next = new Uint8Array(n + 1);
+      let any = false;
+      for (let i = 0; i < n; i++) {
+        if (!at[i]) continue;
+        const part = parts[i];
+        if (part === null) {
+          // `**` takes no segment, or this one and maybe more.
+          at[i + 1] = 1;
+          if (!relativeSegment(segment) && (dot || !segment.startsWith('.'))) {
+            next[i] = 1;
+            any = true;
+          }
+        } else if (part(segment)) {
+          next[i + 1] = 1;
+          any = true;
+        }
+      }
+      if (!any) return false;
+      at = next;
+    }
+    for (let i = 0; i < n; i++) if (at[i]) return true;
+    return false;
+  };
+};
+
+/**
+ * `(directory) => boolean`: whether any of `patterns` can match a path under the directory, a
+ * `/`-separated path. The crawl skips the directories it rules out, so `{index,main}.ts` reads
+ * one directory and `apps/**` never lists `packages`. A superset: a widened pattern rules out less.
+ */
+export const globUnder = (patterns: string[], options: { dot?: boolean } = {}): ((dir: string) => boolean) => {
+  const dot = options.dot ?? false;
+  const all: Array<(segments: string[]) => boolean> = [];
+  for (const pattern of patterns) {
+    const body = pattern.replace(/^\.\//, '');
+    const expanded = expandBraces(body);
+    for (const one of expanded ?? [widenBraces(body)]) all.push(compileUnder(one, dot || !expanded));
+  }
+  return (dir: string) => {
+    const segments = dir === '' ? [] : dir.split('/');
+    return all.some(m => m(segments));
+  };
+};
+
+/**
  * A pattern with too many brace expansions, widened to one without braces: each group becomes `*`,
  * or the pattern becomes `prefix/**` when a group holds a `/`. A superset either way.
  */
@@ -229,6 +286,8 @@ const MAX_LINKED_DIRS = 200_000;
 interface CrawlOptions {
   boundary: string;
   skipDir: (name: string) => boolean;
+  /** Whether a pattern can match under this directory. A plain directory that fails is not read. */
+  canMatchUnder: (dir: string) => boolean;
   /** Under a pattern's fixed directories (`public/x` for `public/**`): such links go first. */
   wanted: (file: string) => boolean;
   /** Whether `a` and `b` are both under one `dir/**` pattern, which lists every file under them. */
@@ -251,7 +310,7 @@ interface CrawlOptions {
  * once per link above it.
  */
 const crawl = (root: string, options: CrawlOptions): string[] => {
-  const { boundary, skipDir, wanted, sameTree, tree } = options;
+  const { boundary, skipDir, canMatchUnder, wanted, sameTree, tree } = options;
   const out: string[] = [];
   let real: string;
   try {
@@ -297,7 +356,7 @@ const crawl = (root: string, options: CrawlOptions): string[] => {
         if (entry.isDirectory()) {
           const childReal = join(dirReal, entry.name);
           // Reached again through a link to a directory above it.
-          if (!skipDir(entry.name) && !roots.has(childReal)) stack.push([path, childReal]);
+          if (!skipDir(entry.name) && !roots.has(childReal) && canMatchUnder(path)) stack.push([path, childReal]);
           continue;
         }
         if (entry.isSymbolicLink()) {
@@ -369,7 +428,8 @@ export const safeGlob = (patterns: string[], options: GlobOptions): string[] => 
     .sort((a, b) => staticPrefix(a).length - staticPrefix(b).length);
   const prefixes = positive.map(staticPrefix).filter(p => p !== '');
   const rel = (file: string) => posix(relative(cwd, file));
-  const under = (path: string, dir: string) => dir === '' || path === dir || path.startsWith(`${dir}/`);
+  const canMatch = globUnder(positive, { dot });
+  const under =(path: string, dir: string) => dir === '' || path === dir || path.startsWith(`${dir}/`);
   const wanted = (file: string) => prefixes.some(p => under(rel(file), p));
   // `public/**` and `**`: patterns that list every file under a directory.
   const trees = positive.flatMap(p => (p === '**' ? [''] : /^[^*?[\]{}()!+@\\]+\/\*\*$/.test(p) ? [p.slice(0, -3)] : []));
@@ -389,7 +449,7 @@ export const safeGlob = (patterns: string[], options: GlobOptions): string[] => 
     }
     if ([...crawled].some(c => insideOf(c, base))) continue;
     crawled.add(base);
-    for (const file of crawl(base, { boundary, skipDir: name => skipNames.has(name), wanted, sameTree, tree })) found.add(file);
+    for (const file of crawl(base, { boundary, skipDir: name => skipNames.has(name), canMatchUnder: dir => canMatch(rel(dir)), wanted, sameTree, tree })) found.add(file);
   }
   return [...found].filter(file => {
     const path = posix(relative(cwd, file));

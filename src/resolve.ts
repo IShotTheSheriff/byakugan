@@ -1,5 +1,4 @@
 import { existsSync, statSync } from 'node:fs';
-import { isBuiltin } from 'node:module';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ResolverFactory, type NapiResolveOptions } from 'oxc-resolver';
 import { readText } from './fs.ts';
@@ -78,7 +77,22 @@ export const isInNodeModules = (file: string) => file.includes(`${sep}node_modul
 /** Modules the runtime or bundler provides: `bun:sqlite`, `cloudflare:workers`, `virtual:pwa-register`. */
 const PROVIDED = /^(bun|cloudflare|workerd|virtual|astro):|^bun$|^__STATIC_CONTENT_MANIFEST$/;
 
-const STYLE_SUFFIXES = ['.scss', '.sass', '.css', '.less'];
+/**
+ * Node's built-in modules by their bare names. A fixed list, not `isBuiltin` from `node:module`:
+ * that one answers for the runtime byakugan runs on, and Bun counts `undici` and `ws` as built in,
+ * so the same project gave another fingerprint under Bun, without those packages.
+ */
+const NODE_BUILTINS = new Set(
+  (
+    '_http_agent _http_client _http_common _http_incoming _http_outgoing _http_server _tls_common _tls_wrap assert assert/strict ' +
+    'async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns dns/promises domain events fs ' +
+    'fs/promises http http2 https inspector inspector/promises module net os path path/posix path/win32 perf_hooks process punycode ' +
+    'querystring readline readline/promises repl stream stream/consumers stream/promises stream/web string_decoder sys timers ' +
+    'timers/promises tls trace_events tty url util util/types v8 vm wasi worker_threads zlib'
+  ).split(' ')
+);
+
+const STYLE_SUFFIXES =['.scss', '.sass', '.css', '.less'];
 
 /** The file a stylesheet reference points at: exact, with an extension, a Sass partial, or an index. */
 export const findStyleFile = (base: string): string | undefined =>
@@ -300,7 +314,7 @@ export class Resolver {
   }
 
   isBuiltin(specifier: string) {
-    return isBuiltin(specifier) || PROVIDED.test(specifier);
+    return specifier.startsWith('node:') || NODE_BUILTINS.has(specifier) || PROVIDED.test(specifier);
   }
 
   /** The specifier a named import maps to under a modularize rule, e.g. `lodash/partition`. */

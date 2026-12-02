@@ -220,6 +220,10 @@ holds a fingerprint per file, over the code that file reaches, and
 `affected --each ... --base-manifest tests.json` prints the files whose
 fingerprint moved. A test that drops an import is reached, and no other.
 
+A job that writes several manifests can write them in one run, with `--then`
+between the commands. They share what they parsed, which about halves the
+time: see [Several commands in one run](commands.md#several-commands-in-one-run).
+
 [examples/github-actions-e2e.yml](../examples/github-actions-e2e.yml) is this
 recipe as a full workflow that skips end-to-end tests.
 

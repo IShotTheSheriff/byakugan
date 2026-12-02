@@ -1326,3 +1326,28 @@ describe('a .js specifier with TypeScript source beside it, as tsc resolves it',
     assert.equal(result.affected, false, explain(dir, result));
   });
 });
+
+describe('built-in modules', () => {
+  // Bun counts `undici` and `ws` as built in. Asking the runtime left them out of the graph there.
+  test('a package named like a module only Bun builds in is read from node_modules', () => {
+    const dir = app({
+      'package.json': { name: 'app', type: 'module', dependencies: { undici: '1.0.0', ws: '1.0.0' } },
+      'src/index.ts': "import { fetch } from 'undici';\nimport { WebSocket } from 'ws';\nexport const run = () => [fetch, WebSocket];\n",
+      ...pkg('undici', { main: 'index.js', type: 'module' }, { 'index.js': 'export const fetch = () => 1;\n' }),
+      ...pkg('ws', { main: 'index.js', type: 'module' }, { 'index.js': 'export const WebSocket = class {};\n' }),
+    });
+    const keys = liveKeys(dir);
+    assert.ok(keys.some(k => k.startsWith('npm:undici/index.js')), keys.join('\n'));
+    assert.ok(keys.some(k => k.startsWith('npm:ws/index.js')), keys.join('\n'));
+  });
+
+  test('a Node module, with or without node:, is not looked up in node_modules', () => {
+    const dir = app({
+      'package.json': { name: 'app', type: 'module' },
+      'src/index.ts': "import fs from 'fs';\nimport { join } from 'node:path';\nimport test from 'node:test';\nimport { sep } from 'path/posix';\nexport const run = () => [fs, join, test, sep];\n",
+    });
+    const graph = analyze({ cwd: dir });
+    assert.deepEqual(graph.unresolved, []);
+    assert.deepEqual(graph.warnings, []);
+  });
+});
