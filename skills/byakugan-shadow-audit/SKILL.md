@@ -32,9 +32,10 @@ The docs named below ship with the package, in
    top of the report. GitHub keeps run logs for 90 days by default; say so if
    the range reaches past that. Done when you have `from` and `to`.
 
-2. **Shadow runs.** Find the workflows that call `byakugan affected`
-   (`grep -rl 'byakugan affected' .github/workflows`), then their pull
-   request runs in the range:
+2. **Shadow runs.** Find the workflows that call `byakugan affected` or
+   upload a `byakugan-shadow` artifact
+   (`grep -rlE 'byakugan affected|byakugan-shadow' .github/workflows`), then
+   their pull request runs in the range:
 
    ```sh
    gh run list --workflow <file> --event pull_request \
@@ -47,20 +48,28 @@ The docs named below ship with the package, in
    workflow, stop and point the user to docs/adopting.md, step 6. Done when
    every run in the range is listed with its PR and the count is written down.
 
-3. **Verdicts.** For each run, read byakugan's verdict per app from the job
-   log (`gh run view <id> --log`) or the job summary table. `--workspace`
-   prints `apps/web  affected  source: ...`, one line per app; `--json`
-   prints `{ affected: [...], apps: [...] }`. A byakugan step that exited 2
-   or failed counts as affected by design: grade it apart as **error** and
-   keep its message. Done when every run has a verdict for every app, or an
-   error.
+3. **Verdicts.** For each run, read byakugan's verdict per app. A run with
+   a `byakugan-shadow` artifact holds them in `byakugan-shadow.json`
+   (`gh run download <id> -n byakugan-shadow -D <dir>`); docs/ci.md,
+   "Record shadow verdicts from your own script", describes its fields.
+   There a sample is one app in one `check` of one run, and `tool` already
+   says whether the build tool selected it. Without the artifact, read the
+   job log (`gh run view <id> --log`) or the job summary table.
+   `--workspace` prints `apps/web  affected  source: ...`, one line per app;
+   `--json` prints `{ affected: [...], apps: [...] }`. A byakugan step that
+   exited 2 or failed, or a sample with `error`, counts as affected by
+   design: grade it apart as **error** and keep its message. Done when every
+   run has a verdict for every app, or an error.
 
 4. **What really ran.** For each sample, find what the build tool did with
    the app: **ran** (executed, cache miss), **cached** (cache hit, its inputs
    matched) or **skipped** (the tool did not select it), whether its tasks
    passed, and how many minutes its tasks took. How to read this from Nx,
-   Turborepo or a plain workflow is in [tools.md](tools.md). Done when every
-   sample has an outcome and a duration.
+   Turborepo or a plain workflow is in [tools.md](tools.md). A sample from
+   `byakugan-shadow.json` with `tool: false` is **skipped**; with
+   `tool: true`, find the task for its `check` (an Nx target, a Turborepo
+   task, a job) to tell **ran** from **cached**. Done when every sample has
+   an outcome and a duration.
 
 5. **Sort.**
 

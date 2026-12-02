@@ -262,6 +262,46 @@ strings and action hashes.
 See [examples/github-actions.yml](../examples/github-actions.yml) for a full
 workflow.
 
+## Record shadow verdicts from your own script
+
+The `byakugan-shadow-audit` skill reads the verdicts back from the log of
+`byakugan affected --workspace`. A repository that wraps byakugan in its own
+script, with several checks per app (build, unit tests, lint) or its own
+manifests, writes them to a file instead, `byakugan-shadow.json`, and uploads
+it as an artifact named `byakugan-shadow`:
+
+```json
+{
+  "version": 1,
+  "base": "4e1f0c2…",
+  "head": "9b07d3a…",
+  "comparedWith": "manifest",
+  "samples": [
+    { "app": "apps/web", "check": "build", "tool": true, "affected": false, "reason": "" },
+    { "app": "apps/web", "check": "lint", "tool": true, "affected": true, "reason": "source: apps/web/app/page.tsx Home" },
+    { "app": "apps/docs", "check": "build", "tool": false, "affected": false, "reason": "" }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `version` | `1`. A change to the shape raises it. |
+| `base`, `head` | The commits compared: the merge base and the pull request's head. |
+| `comparedWith` | `manifest` or `git`, how the base side was read. |
+| `samples[].app` | The app or package directory, relative to the repository root. |
+| `samples[].project` | Optional. The build tool's name for the app, when it differs from the directory (an Nx project, a package name). |
+| `samples[].check` | What the verdict decides, in the repository's own words (`build`, `e2e`, `test`). One app can have several. |
+| `samples[].tool` | Whether the build tool (Nx, Turborepo, the workflow) selected the app for this check. `true` when nothing narrows the run. |
+| `samples[].affected` | byakugan's verdict. |
+| `samples[].reason` | The first reason, as `affected` prints it. Empty when unaffected. |
+| `samples[].error` | Set when the analysis failed. The verdict is then `affected`. |
+
+List every app the build tool selected, and also the apps it left out if you
+have them: a sample where both say unaffected counts as agreement. Write the
+file outside the checkout, as with `--explain`, and upload it with
+`if: always()`.
+
 ## Keep the graph of a run as an artifact
 
 A verdict in the log says which change reached an app. To see the whole path,

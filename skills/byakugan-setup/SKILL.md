@@ -92,6 +92,11 @@ comes after two weeks without a miss, and the user decides it, not you.
      on every pull request. A key made in the job works on forks too:
      `echo "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"`.
    - Pushes to the main branch always run everything.
+   - If the job runs byakugan from the repository's own script rather than
+     `byakugan affected --workspace`, have the script write
+     `byakugan-shadow.json` and upload it as the `byakugan-shadow` artifact
+     (docs/ci.md, "Record shadow verdicts from your own script"). The audit
+     skill reads verdicts from there.
 
 8. **Check that builds are reproducible.** For each app whose build you will
    compare, build one commit twice the way the job does and run
