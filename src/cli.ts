@@ -29,8 +29,16 @@ class UsageError extends Error {
   }
 }
 
-const out = createStyle(colorEnabled(process.stdout));
+/** Set per command: `--output` sends stdout to a file, which gets no colors. */
+let out = createStyle(colorEnabled(process.stdout));
 const err = createStyle(colorEnabled(process.stderr));
+
+/**
+ * Parsed modules and Tailwind results for the whole process. No file a graph reads changes while
+ * the CLI runs, so every graph shares them: the apps of a workspace, and the commands of a
+ * `--then` chain.
+ */
+const runCache: ModuleCache = new Map();
 
 /** A line on stderr that the next one overwrites. Only on a terminal, so logs stay clean. */
 const progress = (text: string) => {
@@ -101,7 +109,7 @@ const workspaceMain = (command: string, root: string, values: Values): number =>
     );
   }
   // Apps share packages, so each file is parsed once for the whole run.
-  const cache: ModuleCache = new Map();
+  const cache = runCache;
   if (command === 'doctor') {
     const reports: DoctorReport[] = [];
     apps.forEach(({ path, project, error }, i) => {
@@ -191,7 +199,8 @@ const PARSE_OPTIONS = {
   dot: { type: 'boolean' },
   manifest: { type: 'string' },
   explain: { type: 'string' },
-  base: { type: 'string' },
+  output: { type: 'string' },
+  base:{ type: 'string' },
   'base-manifest': { type: 'string' },
   'exit-code': { type: 'boolean' },
   verbose: { type: 'boolean' },
@@ -367,7 +376,7 @@ const main = (argv: string[]): number => {
     throw new UsageError(`No files in ${loaded.dir} match ${values.each?.join(', ') ?? ''}`, '--each globs are relative to the app directory (-C). Quote them, so the shell does not expand them.', command);
   }
   if (command === 'doctor') {
-    const graph = new UsageGraph(project).build();
+    const graph = new UsageGraph(project, undefined, runCache).build();
     const report = doctorReport(graph.fileKey(project.dir) || '.', graph);
     const ok = doctorOk([report]);
     console.log(values.json ? JSON.stringify({ ok, apps: [report] }, null, 2) : formatDoctor([report], out, { verbose: values.verbose, cwd: values.cwd }));
@@ -382,9 +391,9 @@ const main = (argv: string[]): number => {
       command
     );
   }
-  const graph = new UsageGraph(project).build();
+  const graph = new UsageGraph(project, undefined, runCache).build();
 
-  if (values.explain && (command === 'graph' || command === 'hash')) writeExplain(values.explain, graph);
+  if (values.explain &&(command === 'graph' || command === 'hash')) writeExplain(values.explain, graph);
 
   if (command === 'graph') {
     if (values.mermaid) console.log(formatMermaid(graph));
@@ -447,10 +456,34 @@ const main = (argv: string[]): number => {
   return values['exit-code'] && result.affected ? 1 : 0;
 };
 
-const argv = process.argv.slice(2);
-try {
-  process.exitCode = main(argv);
-} catch (error) {
+/** The value of `--output` in `argv`, read before the options are parsed, so a usage error lands in the file's place too. */
+const outputIn = (argv: string[]): string | undefined => {
+  const at = argv.findIndex(a => a === '--output' || a.startsWith('--output='));
+  if (at === -1) return;
+  return argv[at].includes('=') ? argv[at].slice('--output='.length) : argv[at + 1];
+};
+
+/** One command. With `--output`, what it prints on stdout goes to that file instead. */
+const run = (argv: string[]): number => {
+  const file = outputIn(argv);
+  const printed: string[] = [];
+  const log = console.log;
+  out = createStyle(file === undefined && colorEnabled(process.stdout));
+  if (file !== undefined) console.log = (...parts: unknown[]) => void printed.push(parts.join(' '));
+  try {
+    return main(argv);
+  } catch (error) {
+    return fail(argv, error);
+  } finally {
+    console.log = log;
+    if (file) {
+      mkdirSync(dirname(resolve(file)), { recursive: true });
+      writeFileSync(file, printed.map(line => `${line}\n`).join(''));
+    }
+  }
+};
+
+const fail = (argv: string[], error: unknown): number => {
   progress('');
   // Messages can quote repository content (a JSON parse error shows the bad text).
   const message = safe(messageOf(error).replace(/[\r\n]+/g, ' '));
@@ -465,5 +498,23 @@ try {
     if (hint) console.error(`  ${err.cyan('hint:')} ${safe(hint)}`);
     if (help) console.error(`  ${err.cyan('help:')} ${help}`);
   }
-  process.exitCode = 2;
-}
+  return 2;
+};
+
+/**
+ * `byakugan hash … --then hash --strict … --then affected …`: several commands in one process.
+ * They share `runCache`, so a file two of them reach is parsed once. Each runs whatever the one
+ * before it did, and the exit code is the highest.
+ */
+const commands = (argv: string[]): string[][] => {
+  const out: string[][] = [[]];
+  for (const arg of argv) {
+    if (arg === '--then') out.push([]);
+    else out[out.length - 1].push(arg);
+  }
+  return out;
+};
+
+let exitCode = 0;
+for (const argv of commands(process.argv.slice(2))) exitCode = Math.max(exitCode, run(argv));
+process.exitCode = exitCode;

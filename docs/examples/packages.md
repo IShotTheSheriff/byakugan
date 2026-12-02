@@ -711,12 +711,14 @@ Keys hold no absolute path, no pnpm store path and no package version, so the sa
 | Copy the app to another directory, then edit `src/util.ts` [packaging.test.ts:456](../../test/packaging.test.ts#L456) | Same app with `.git`, with `.git` moved away, and copied to another directory. Same fingerprint, same live keys [packaging.test.ts:441](../../test/packaging.test.ts#L441) |
 
 <details>
-<summary>3 more cases</summary>
+<summary>5 more cases</summary>
 
 | Change | Result | Test |
 | --- | --- | --- |
 | The basic app copied twice | same fingerprint | [graph.test.ts:111](../../test/graph.test.ts#L111) |
 | Monorepo app `apps/web` with `.git` moved away | same fingerprint, keys stay relative to the repo root, such as `apps/web/src/index.ts` | [packaging.test.ts:465](../../test/packaging.test.ts#L465) |
 | Same `lodash/partition` import with an npm layout and with a pnpm `.pnpm/lodash@4.17.21` layout | same fingerprint, keys such as `npm:lodash/partition.js` | [packaging.test.ts:479](../../test/packaging.test.ts#L479) |
+| Import `undici` and `ws`, which Bun builds in and Node does not | both are read from `node_modules`, under Node and under Bun | [resolution.test.ts:1332](../../test/resolution.test.ts#L1332) |
+| Import `fs`, `node:path`, `node:test` and `path/posix` | none is looked up in `node_modules`, no warning | [resolution.test.ts:1344](../../test/resolution.test.ts#L1344) |
 
 </details>

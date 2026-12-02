@@ -402,3 +402,60 @@ describe('cli doctor', () => {
     assert.match(stdout, /^apps\/docs\nblocks/m);
   });
 });
+
+describe('cli --then and --output', () => {
+  test('a chain writes what each command writes alone', () => {
+    const dir = fixture('basic');
+    const alone = run(['hash', '-C', dir, '--manifest', join(dir, 'alone/behavior.json')]).stdout + run(['hash', '-C', dir, '--strict', '--manifest', join(dir, 'alone/strict.json')]).stdout;
+    const chain = run(['hash', '-C', dir, '--manifest', join(dir, 'chain/behavior.json'), '--then', 'hash', '-C', dir, '--strict', '--manifest', join(dir, 'chain/strict.json')]);
+    assert.equal(chain.code, 0);
+    assert.equal(chain.stdout, alone);
+    for (const name of ['behavior.json', 'strict.json']) assert.equal(readFileSync(join(dir, 'chain', name), 'utf8'), readFileSync(join(dir, 'alone', name), 'utf8'));
+  });
+
+  test('a failed command does not stop the next one, and the highest exit code wins', () => {
+    const dir = fixture('basic');
+    initRepo(dir);
+    edit(dir, 'src/utils.ts', s => s.replace("padStart(2, '0')", "padStart(3, '0')"));
+    const affected = ['affected', '-C', dir, '--base', 'main', '--exit-code'];
+    const first = run([...affected, '--then', 'hash', '-C', dir]);
+    assert.equal(first.code, 1);
+    assert.match(first.stdout, /^affected since [\s\S]*\n[0-9a-f]{64}\n$/);
+    const broken = run(['hash', '-C', join(dir, 'missing'), '--then', ...affected]);
+    assert.equal(broken.code, 2);
+    assert.match(broken.stderr, /byakugan: error:/);
+    assert.match(broken.stdout, /^affected since /);
+  });
+
+  test('--output takes the stdout of its own command only', () => {
+    const dir = fixture('basic');
+    const file = join(dir, 'out/hash.json');
+    const { code, stdout } = run(['hash', '-C', dir, '--json', '--output', file, '--then', 'hash', '-C', dir]);
+    assert.equal(code, 0);
+    assert.match(stdout, /^[0-9a-f]{64}\n$/);
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).fingerprint, stdout.trim());
+  });
+
+  test('--output gets no colors, even with FORCE_COLOR', () => {
+    const dir = fixture('basic');
+    const file = join(dir, 'graph.txt');
+    run(['graph', '-C', dir, '--output', file], { FORCE_COLOR: '1' });
+    const text = readFileSync(file, 'utf8');
+    assert.match(text, /src\/utils\.ts/);
+    assert.doesNotMatch(text, /\u001b\[/);
+  });
+});
+
+describe('cli parser transfer', () => {
+  // oxc's raw transfer is experimental. It must build the tree JSON does, or Node and Bun would disagree.
+  test('raw transfer and JSON give one manifest', () => {
+    for (const name of ['basic', 'monorepo']) {
+      const dir = fixture(name);
+      const args = name === 'monorepo' ? ['--workspace'] : [];
+      run(['hash', '-C', dir, ...args, '--manifest', join(dir, 'raw')]);
+      run(['hash', '-C', dir, ...args, '--manifest', join(dir, 'json')], { BYAKUGAN_RAW_TRANSFER: '0' });
+      const files = name === 'monorepo' ? ['apps__web.json'] : [''];
+      for (const file of files) assert.equal(readFileSync(join(dir, 'raw', file), 'utf8'), readFileSync(join(dir, 'json', file), 'utf8'));
+    }
+  });
+});

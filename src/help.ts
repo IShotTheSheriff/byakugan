@@ -8,6 +8,7 @@ export const OPTIONS = {
   dot: { flag: '--dot', text: 'Print the graph as Graphviz DOT' },
   manifest: { flag: '--manifest <file>', text: 'Also save per-fragment hashes to <file>, for a later affected --base-manifest' },
   explain: { flag: '--explain <file>', text: 'Also save the whole graph to <file>: every node, every edge and, with affected, each change and its chain. For a viewer' },
+  output: { flag: '--output <file>', text: 'Write what the command prints on stdout to <file> instead. For a command in a --then chain' },
   base: { flag: '--base <ref>', text: 'Compare with the merge base of <ref> and HEAD, e.g. origin/main' },
   'base-manifest': { flag: '--base-manifest <file>', text: 'Compare with a manifest that hash --manifest saved on the base commit' },
   'exit-code': { flag: '--exit-code', text: 'Exit with 1 when affected and 0 when not' },
@@ -45,7 +46,7 @@ export const COMMANDS: Command[] = [
     usage: ['byakugan doctor [-C <dir>] [--workspace] [--json]'],
     about:
       'Run this first. It builds the graph and lists every problem by what it costs: a problem that makes each run report "affected", one that can hide a change, and one that only costs extra runs. Each comes with the fix.',
-    options: ['cwd', 'workspace', 'strict', 'verbose', 'json'],
+    options: ['cwd', 'workspace', 'strict', 'verbose', 'json', 'output'],
     examples: [
       ['byakugan doctor -C apps/web', 'one app'],
       ['byakugan doctor --workspace', 'every app of the monorepo, as a table'],
@@ -67,7 +68,7 @@ export const COMMANDS: Command[] = [
     ],
     about:
       'Prints "affected" with the import chain from an entry to each change, or "unaffected". --base reads the base side from git and counts dependency updates per package. --base-manifest compares two saved graphs and is exact for files inside node_modules too.',
-    options: ['base', 'base-manifest', 'cwd', 'workspace', 'each', 'strict', 'exit-code', 'verbose', 'explain', 'json'],
+    options: ['base', 'base-manifest', 'cwd', 'workspace', 'each', 'strict', 'exit-code', 'verbose', 'explain', 'json', 'output'],
     examples: [
       ['byakugan affected --base origin/main -C apps/web', 'does this branch change apps/web?'],
       ['byakugan affected --workspace --base origin/main', 'one verdict per app'],
@@ -87,12 +88,13 @@ export const COMMANDS: Command[] = [
     usage: ['byakugan hash [-C <dir>] [--manifest <file>] [--each <glob>]', 'byakugan hash --workspace [--manifest <dir>]'],
     about:
       'Prints a SHA-256 over every used fragment, installed dependencies included. Equal fingerprints mean equal app inputs. Warnings go to stderr, so stdout holds only the fingerprint.',
-    options: ['cwd', 'manifest', 'explain', 'workspace', 'each', 'strict', 'json'],
+    options: ['cwd', 'manifest', 'explain', 'workspace', 'each', 'strict', 'json', 'output'],
     examples: [
       ['byakugan hash -C apps/web', 'a cache key for a test run'],
       ['byakugan hash -C apps/web --strict', 'a cache key for a build'],
       ['byakugan hash -C apps/web --manifest .byakugan/web.json', 'save a manifest on main'],
       ["byakugan hash --each 'src/**/*.test.ts' --manifest tests.json", 'one fingerprint per test file'],
+      ['byakugan hash --workspace --manifest m/behavior --then hash --workspace --strict --manifest m/strict', 'two sets of manifests in one run, each file parsed once'],
     ],
     exits: [[0, 'the fingerprint was printed']],
     json: '{ fingerprint, fragments, warnings }. With --workspace it is { apps: [{ app, fingerprint, error?, warnings }] }',
@@ -103,7 +105,7 @@ export const COMMANDS: Command[] = [
     usage: ['byakugan why <target> [-C <dir>]'],
     about:
       'Prints the shortest chain from an entry to the target, or says nothing uses it. Use it to check a surprising verdict. A target is a file (src/lib/utils.ts), an export (src/lib/utils.ts#formatDate), a package (lodash) or a package file (npm:lodash/partition.js).',
-    options: ['cwd', 'strict', 'json'],
+    options: ['cwd', 'strict', 'json', 'output'],
     examples: [
       ['byakugan why packages/ui/src/Button.tsx#Button -C apps/web', 'why does web use Button?'],
       ['byakugan why lodash -C apps/web', 'which lodash files does web use, and through what?'],
@@ -116,7 +118,7 @@ export const COMMANDS: Command[] = [
     summary: 'List the files, exports and package files the app uses',
     usage: ['byakugan graph [-C <dir>] [--json | --mermaid | --dot]', 'byakugan [-C <dir>]'],
     about: 'Prints the entries byakugan found, each used project file with its used exports, the used files per package, and the inputs and environment variables that count.',
-    options: ['cwd', 'strict', 'json', 'mermaid', 'dot', 'explain'],
+    options: ['cwd', 'strict', 'json', 'mermaid', 'dot', 'explain', 'output'],
     examples: [
       ['byakugan graph -C apps/web', 'what does web use?'],
       ['byakugan graph -C apps/web --mermaid > web.mmd', 'the same as a diagram'],
@@ -145,7 +147,7 @@ export const COMMANDS: Command[] = [
     usage: ['byakugan compare <base build dir> <fresh build dir> [--maps]'],
     about:
       'Compares two build directories, such as two .next directories, and leaves out what differs between any two builds of the same code. This is how you check byakugan: when affected --strict says unaffected, a build of the change should match a build of the base.',
-    options: ['maps', 'json'],
+    options: ['maps', 'json', 'output'],
     examples: [['byakugan compare ../base/apps/web/.next apps/web/.next', 'did the build output change?']],
     exits: [
       [0, 'the builds match'],
@@ -200,6 +202,7 @@ export const mainHelp = (style: Style, version: string): string =>
       [
         ['byakugan <command> --help', 'options, examples, exit codes and JSON shape of a command'],
         ['byakugan guide', 'the step-by-step setup guide, for people and coding agents'],
+        ['byakugan <command> … --then <command> …', 'several commands in one process: a file two of them reach is parsed once'],
       ],
       style
     ),

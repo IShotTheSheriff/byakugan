@@ -21,7 +21,7 @@ import {
   why,
 } from '../src/index.ts';
 import { wildcardMatcher } from '../src/graph.ts';
-import { globMatcher } from '../src/glob.ts';
+import { globMatcher, globUnder, safeGlob } from '../src/glob.ts';
 import picomatch from 'picomatch';
 import { app, commitAll, edit, git, pkg, write } from './helpers.ts';
 
@@ -1596,5 +1596,106 @@ describe('tsconfig and glob checks stay inside the repository', () => {
     const graph = analyze({ cwd: linkedGlob(() => '../shared') });
     assert.ok(graph.live.has('src/cfg/a.ts#a'), [...graph.live.keys()].join('\n'));
     assert.deepEqual(graph.warnings, []);
+  });
+});
+
+describe('directories the crawl skips', () => {
+  const patterns = [
+    'src/**/*.ts',
+    '**/*.{ts,tsx}',
+    'app/**/{page,layout}.{ts,tsx}',
+    '*.md',
+    '.env*',
+    '{index,main}.{ts,js}',
+    'src/{index,main}.ts',
+    '{apps,packages}/**/*.test.ts',
+    'a/*/c/*.ts',
+    'x/**/y/*',
+    '**',
+    'public/**',
+    './lib/*.ts',
+    '../shared/**/*.ts',
+    '{a/b,c}/d.ts',
+  ];
+  const paths = [
+    'index.ts',
+    'src/index.ts',
+    'src/deep/er/b.ts',
+    'src/.hidden/c.ts',
+    '.hidden/src/c.ts',
+    'app/page.ts',
+    'app/x/y/layout.tsx',
+    'README.md',
+    'docs/README.md',
+    '.env.local',
+    'apps/web/src/a.test.ts',
+    'packages/ui/a.test.ts',
+    'scripts/a.test.ts',
+    'a/b/c/d.ts',
+    'a/b/d.ts',
+    'a/b/c/e/d.ts',
+    'x/y/z',
+    'x/q/r/y/z',
+    'public/img/logo.png',
+    'lib/a.ts',
+    'lib/deep/a.ts',
+    '../shared/x/a.ts',
+    'c/d.ts',
+  ];
+
+  // Too lax: a skipped directory with a matching file in it would drop that file from every glob.
+  test('no directory above a matching path is skipped', () => {
+    for (const dot of [false, true]) {
+      for (const pattern of patterns) {
+        const matches = globMatcher([pattern], { dot });
+        const under = globUnder([pattern], { dot });
+        for (const path of paths) {
+          if (!matches(path)) continue;
+          const segments = path.split('/');
+          for (let i = 0; i < segments.length; i++) assert.equal(under(segments.slice(0, i).join('/')), true, `${pattern}: ${segments.slice(0, i).join('/')} holds ${path} (dot: ${dot})`);
+        }
+      }
+    }
+  });
+
+  // Too coarse: reading every directory for a pattern that names one is what made a root project slow.
+  test('a directory no pattern can match under is skipped', () => {
+    const skipped: Array<[pattern: string, dir: string]> = [
+      ['{index,main}.{ts,js}', 'src'],
+      ['src/{index,main}.ts', 'src/lib'],
+      ['src/{index,main}.ts', 'docs'],
+      ['{apps,packages}/**/*.test.ts', 'scripts'],
+      ['a/*/c/*.ts', 'a/b/d'],
+      ['a/*/c/*.ts', 'a/b/c/e'],
+      ['src/**/*.ts', 'src/.cache'],
+      ['public/**', 'src'],
+    ];
+    for (const [pattern, dir] of skipped) assert.equal(globUnder([pattern])(dir), false, `${pattern} under ${dir}`);
+    assert.equal(globUnder(['src/**/*.ts'], { dot: true })('src/.cache'), true);
+  });
+
+  test('safeGlob finds the same files with directories skipped', () => {
+    const dir = app({
+      'index.ts': '',
+      'src/index.ts': '',
+      'src/lib/deep/a.test.ts': '',
+      'apps/web/src/a.test.ts': '',
+      'apps/web/src/a.ts': '',
+      'packages/ui/b.test.ts': '',
+      'scripts/c.test.ts': '',
+      'docs/index.ts': '',
+    });
+    const found = (globs: string[]) => safeGlob(globs, { cwd: dir }).map(f => f.slice(dir.length + 1)).sort();
+    assert.deepEqual(found(['{index,main}.ts', 'src/{index,main}.ts']), ['index.ts', 'src/index.ts']);
+    assert.deepEqual(found(['{apps,packages}/**/*.test.ts']), ['apps/web/src/a.test.ts', 'packages/ui/b.test.ts']);
+    assert.deepEqual(found(['{apps,packages}/**/*.test.ts', '**/index.ts']), ['apps/web/src/a.test.ts', 'docs/index.ts', 'index.ts', 'packages/ui/b.test.ts', 'src/index.ts']);
+  });
+
+  // A link is entered whatever it is called, so a directory reached through one still lists its files.
+  test('a linked directory is still read', () => {
+    const dir = app({ 'shared/a.test.ts': '', 'apps/web/b.test.ts': '' });
+    symlinkSync('../../shared', join(dir, 'apps/web/linked'));
+    const found = safeGlob(['apps/**/*.test.ts'], { cwd: dir }).map(f => f.slice(dir.length + 1)).sort();
+    assert.deepEqual(found, ['apps/web/b.test.ts', 'apps/web/linked/a.test.ts']);
   });
 });

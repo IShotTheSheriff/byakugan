@@ -5,6 +5,39 @@ Every command prints its options, examples, exit codes and JSON shape with
 
 Run them from the app directory, or point at it with `-C apps/web`.
 
+## Several commands in one run
+
+`--then` between two commands runs both in one process:
+
+```sh
+byakugan hash --workspace --manifest m/behavior \
+  --then hash --workspace --strict --manifest m/strict \
+  --then hash --each 'src/**/*.test.ts' --manifest m/tests.json
+```
+
+The commands share what they parsed, so a file two of them reach is read and
+parsed once. On a monorepo with five apps and a thousand test files, the three
+commands above take half the time they take one by one. Every command runs,
+whatever the one before it did, and the exit code is the highest of them.
+
+Each command prints to stdout in turn. `--output <file>` on a command sends
+its stdout to a file instead, without colors, so a script can read one result:
+
+```sh
+byakugan affected --workspace --base origin/main --output apps.txt \
+  --then affected --base origin/main --each 'src/**/*.test.ts' --json --output tests.json
+```
+
+`GITHUB_OUTPUT` gets the values of every command, and a later command
+overwrites a name an earlier one set.
+
+## Speed
+
+byakugan parses with oxc. On Node 22 and later it reads the syntax tree from
+the parser's memory (oxc's raw transfer) and not through JSON, which makes a
+run about a third faster. Bun has no raw transfer and takes the JSON path. Both
+give the same fingerprint. `BYAKUGAN_RAW_TRANSFER=0` turns raw transfer off.
+
 ## `byakugan doctor`
 
 Builds the graph and lists what stands between you and verdicts you can
