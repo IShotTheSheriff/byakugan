@@ -376,3 +376,43 @@ describe('affected --each when a change reaches tests by different routes', () =
     assert.deepEqual(result, { all: false, files: ['src/old.test.ts', 'src/rate.test.ts', 'src/whole.test.ts'] });
   });
 });
+
+describe('affected --each against a manifest, through an import cycle', () => {
+  // src/ring/r0.ts ... r39.ts import each other in a ring. r10 also imports leaf.ts, and up.ts
+  // imports the ring from outside.
+  const ring: Record<string, string> = {
+    'src/leaf.ts': 'export const leaf = () => 100;\n',
+    'src/up.ts': "import { v0 } from './ring/r0';\nexport const up = () => v0(3);\n",
+    'src/ring.test.ts': "import { v0 } from './ring/r0';\nconsole.log(v0(5));\n",
+    'src/leaf.test.ts': "import { leaf } from './leaf';\nconsole.log(leaf());\n",
+    'src/up.test.ts': "import { up } from './up';\nconsole.log(up());\n",
+  };
+  for (let i = 0; i < 40; i++) {
+    const next = (i + 1) % 40;
+    const leaf = i === 10 ? "import { leaf } from '../leaf';\n" : '';
+    const value = i === 10 ? 'leaf()' : String(i);
+    ring[`src/ring/r${i}.ts`] = `${leaf}import { v${next} } from './r${next}';\nexport const v${i} = (n: number): number => (n > 0 ? v${next}(n - 1) : ${value});\n`;
+  }
+  const build = (dir: string) => {
+    const selection = eachProject(loadProject({ cwd: dir }), ['src/**/*.test.ts']);
+    return { graph: new UsageGraph(selection.project).build(), each: selection.each };
+  };
+  const select = (path: string, content: string) => {
+    const dir = app({ ...files, ...ring }, { repo: true });
+    const before = build(dir);
+    const base = createManifest(before.graph, eachFingerprints(before.graph, before.each));
+    write(dir, path, content);
+    const after = build(dir);
+    return eachSinceManifest(after.graph, after.each, base);
+  };
+
+  test('a change inside the cycle reaches every test that enters it, and no test outside it', () => {
+    const result = select('src/ring/r30.ts', ring['src/ring/r30.ts'].replace(': 30)', ': 31)'));
+    assert.deepEqual(result, { all: false, files: ['src/ring.test.ts', 'src/up.test.ts'] });
+  });
+
+  test('a change below the cycle reaches the tests through it', () => {
+    const result = select('src/leaf.ts', 'export const leaf = () => 101;\n');
+    assert.deepEqual(result, { all: false, files: ['src/leaf.test.ts', 'src/ring.test.ts', 'src/up.test.ts'] });
+  });
+});
