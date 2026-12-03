@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { bunPreloads } from './bunfig.ts';
+import { readText } from './fs.ts';
 import { manifestMismatch, type AffectedReason, type Manifest } from './affected.ts';
 import { parseNodeId, type UsageGraph } from './graph.ts';
 import { globMatcher, safeGlob } from './glob.ts';
 import { isConfigEntry, type Project } from './project.ts';
+import { isInNodeModules, Resolver } from './resolve.ts';
 
 const CONFIG_EXT = '{ts,mts,cts,js,mjs,cjs}';
 
@@ -31,15 +36,80 @@ export const eachProject = (project: Project, patterns: string[]): EachProject =
   const ignore = ['**/node_modules/**', '**/.git/**'];
   const each = safeGlob(patterns, { cwd: project.dir, boundary: project.repo, ignore }).sort();
   const runner = safeGlob(RUNNER_FILES, { cwd: project.dir, boundary: project.repo, ignore });
-  const shared = [...project.entries.filter(isConfigEntry), ...runner].filter(f => !each.includes(f));
+  const bun = bunTestSetup(project, each);
+  const shared = [...project.entries.filter(isConfigEntry), ...runner, ...bun.preloads].filter(f => !each.includes(f));
   return {
     project: {
       ...project,
       entries: [...new Set([...each, ...shared])].sort(),
       entryPatterns: [...project.entryPatterns, ...patterns, ...RUNNER_FILES],
+      inputs: [...new Set([...project.inputs, ...bun.configs])].sort(),
+      namedFiles: [...new Set([...project.namedFiles, ...bun.named])].sort(),
+      eachBlind: [...(project.eachBlind ?? []), ...bun.blind],
     },
     each,
   };
+};
+
+/**
+ * Bun's test settings for the matched files. `bun test` reads `bunfig.toml` from the directory it
+ * runs in, which may be any directory from a test file's own up to the repository root (a package,
+ * a workspace root). Every `bunfig.toml` on those paths is an input, so a change to one reaches
+ * every file. Their `preload` and `[test] preload` files run before every test, so they are shared
+ * entries like `RUNNER_FILES`. Each path where a `bunfig.toml` could be is a named file, so deleting
+ * one counts. A bunfig byakugan cannot read, or a preload it cannot resolve, goes to `blind`: then a
+ * change reaches every file.
+ */
+const bunTestSetup = (project: Project, each: string[]) => {
+  const repo = project.repo;
+  const insideRepo = (path: string) => path === repo || path.startsWith(repo + sep);
+  const key = (path: string) => relative(repo, path).split(sep).join('/');
+  const dirs = new Set<string>();
+  for (const file of each) {
+    for (let dir = dirname(file); insideRepo(dir) && !dirs.has(dir); dir = dirname(dir)) {
+      dirs.add(dir);
+      if (dir === repo) break;
+    }
+  }
+  const out = { configs: [] as string[], preloads: [] as string[], named: [] as string[], blind: [] as string[] };
+  let resolver: Resolver | undefined;
+  for (const dir of [...dirs].sort()) {
+    const config = join(dir, 'bunfig.toml');
+    out.named.push(config);
+    let real: string;
+    try {
+      real = realpathSync(config);
+    } catch {
+      continue;
+    }
+    if (!insideRepo(real)) {
+      out.blind.push(`${key(config)} points outside the repository, so its preload files are unknown`);
+      continue;
+    }
+    const text = readText(real);
+    if (text === undefined) {
+      out.blind.push(`${key(config)} is not a regular file, so its preload files are unknown`);
+      continue;
+    }
+    out.configs.push(config);
+    const read = bunPreloads(text);
+    if ('error' in read) {
+      out.blind.push(`${key(config)} cannot be read (${read.error}), so its preload files are unknown`);
+      continue;
+    }
+    for (const specifier of read.preload) {
+      resolver ??= new Resolver();
+      const found = new Set(resolver.resolve(specifier, config));
+      // Bun also takes `setup.ts` as a path next to the bunfig.
+      if (!/^[./]/.test(specifier)) for (const file of resolver.resolve(`./${specifier}`, config)) found.add(file);
+      if (found.size === 0) out.blind.push(`${key(config)}: cannot resolve preload "${specifier}"`);
+      for (const file of found) {
+        if (insideRepo(file) || isInNodeModules(file)) out.preloads.push(file);
+        else out.blind.push(`${key(config)}: preload "${specifier}" is outside the repository`);
+      }
+    }
+  }
+  return out;
 };
 
 export interface EachResult {
@@ -59,6 +129,7 @@ export const entriesReaching = (graph: UsageGraph, reasons: AffectedReason[], ea
   const eachSet = new Set(each);
   const matches = globMatcher(patterns.map(p => p.replace(/^\.\//, '')));
   const everything = (): EachResult => ({ all: true, files: each.map(f => graph.fileKey(f)).sort() });
+  if ((graph.project.eachBlind ?? []).length > 0) return everything();
   const reached = new Set<string>();
   const seen = new Set<string>();
   for (const reason of reasons) {
@@ -232,7 +303,7 @@ export const eachSinceManifest = (graph: UsageGraph, each: string[], base: Manif
   const head = eachFingerprints(graph, each);
   const files = Object.keys(head).sort();
   // An import that does not resolve hides what is behind it from every file.
-  const blind = graph.unresolved.some(u => !u.type && graph.isProjectImport(u));
+  const blind = graph.unresolved.some(u => !u.type && graph.isProjectImport(u)) || (graph.project.eachBlind ?? []).length > 0;
   if (blind || manifestMismatch(graph, base) || !base.each) return { all: true, files };
   return { all: false, files: files.filter(file => base.each?.[file] !== head[file]) };
 };

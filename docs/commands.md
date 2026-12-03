@@ -205,8 +205,10 @@ imports `Card` from `./ui` and not the one that imports `Button` from it. A
 change to a config entry, a test runner file (`vitest.config.*`,
 `jest.config.*`, `playwright.config.*`, `vitest.setup.*`, `setupTests.*`), a
 Storybook file in `.storybook/` or an input such as `package.json` reaches
-every file. A deleted test reaches
-nothing. Repeat `--each` for more globs.
+every file. So does a Bun `bunfig.toml` in the directory of a matched file or
+any directory above it, the files its `preload` and `[test] preload` name, and
+what those files import ([limits](limits.md#bun-test-settings)). A deleted test
+reaches nothing. Repeat `--each` for more globs.
 
 `--workspace` runs `affected` (or `hash`) once per app in the workspace at
 `-C`, which defaults to the current directory:

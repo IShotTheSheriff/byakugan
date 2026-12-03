@@ -68,7 +68,11 @@ docs/limits.md its limits; read both first.
   walk nowhere to start. A fragment that is not live starts from every node in
   `reason.wantedBy`, not only the end of its chain. Git mode's `entryReasons`
   (a dropped import of a module that still runs through another import) leave
-  the app unaffected and feed only `--each`.
+  the app unaffected and feed only `--each`. `bunTestSetup` adds Bun's
+  `bunfig.toml` files (inputs) and their preload files (shared entries);
+  `src/bunfig.ts` reads only the `preload` keys and returns an error for
+  anything else it cannot parse. Such an error, or a preload that does not
+  resolve, lands in `project.eachBlind`, and then `--each` reaches every file.
 - `src/compare.ts`: `byakugan compare`, two build outputs without per-build
   noise.
 - `src/affected.ts`: git mode (fragments of base vs working tree, lockfile diff,

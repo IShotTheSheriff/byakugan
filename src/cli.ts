@@ -440,11 +440,14 @@ const main = (argv: string[]): number => {
   if (selection) {
     const reasons = [...result.reasons, ...entryReasons];
     const reached = baseManifest ? eachSinceManifest(graph, selection.each, baseManifest) : entriesReaching(graph, reasons, selection.each, values.each ?? []);
+    const blind = project.eachBlind ?? [];
+    const warnings = [...result.warnings, ...blind.map(b => `${b}; every matched file counts as reached`)];
     githubOutput({ affected: String(reached.files.length > 0), each: JSON.stringify(reached.files) });
-    if (values.json) console.log(JSON.stringify({ ...result, reasons: readableChains(graph, result.reasons), affected: reached.files.length > 0, all: reached.all, each: reached.files }, null, 2));
+    if (values.json) console.log(JSON.stringify({ ...result, warnings, reasons: readableChains(graph, result.reasons), affected: reached.files.length > 0, all: reached.all, each: reached.files }, null, 2));
     else {
-      warn(result.warnings);
-      const what = reached.all ? `every one of the ${selection.each.length} files: ${firstReason(result)}` : `${reached.files.length} of ${selection.each.length} files`;
+      warn(warnings);
+      const why = blind.length > 0 ? blind[0] : firstReason(result);
+      const what = reached.all ? `every one of the ${selection.each.length} files: ${why}` : `${reached.files.length} of ${selection.each.length} files`;
       console.error(`byakugan: ${safe(what)}`);
       for (const file of reached.files) console.log(safe(file));
     }

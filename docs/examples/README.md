@@ -13,7 +13,7 @@ cases sit under "N more cases".
 | [CSS, Sass and Tailwind](styles.md) | 145 | CSS import order, CSS Modules, Sass and Less, `url()`, Tailwind v3 and v4, Tailwind in a workspace, Vite `?raw` and `?url` imports |
 | [Files, renames, deletions and links](files.md) | 121 | Case-only renames, deleted files, computed `import()`, `import.meta.glob`, `fs` reads, `inputs`, git-ignored files, symlinks, submodules |
 | [Frameworks and workspaces](frameworks.md) | 108 | Next.js `'use server'` and `'use client'`, Vite, Hono, SvelteKit, Nuxt, Astro, React Router, Expo, Vue and Svelte components, environment variables, which packages are apps |
-| [Git mode, manifests and --each](git-mode.md) | 55 | The merge base, shallow clones, manifest mode, which test files `--each` selects, `byakugan compare` |
+| [Git mode, manifests and --each](git-mode.md) | 71 | The merge base, shallow clones, manifest mode, which test files `--each` selects, Bun preload files, `byakugan compare` |
 
 ## Reading a row
 

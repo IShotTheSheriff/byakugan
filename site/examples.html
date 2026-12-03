@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="900 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="916 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="900 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="916 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,11 +79,11 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">900 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">916 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">900 cases</output>
+        <output id="count" for="q">916 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
@@ -91,7 +91,7 @@
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
 <a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">108 cases</span></a>
-<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">64 cases</span></a>
+<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">80 cases</span></a>
       </nav>
       <div class="panel reading">
         <span class="eyebrow">Reading a row</span>
@@ -2522,7 +2522,7 @@ apps/docs/src/index.ts         app that uses nothing from @acme/ui</pre>
 </section>
 <section class="section area-section" id="git-mode">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">64 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
+<div class="section-head"><span class="eyebrow">80 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
 <div class="prose intro">
 <p>How <code>byakugan affected</code> picks the base side, how a saved manifest replaces it, which files <code>--each</code> selects, and what <code>byakugan compare</code> ignores between two builds.</p>
 </div>
@@ -2600,6 +2600,43 @@ export const padded = (s) =&gt; pad(s, 4);
 </tbody></table></div>
 </details>
 <p>The <code>?raw</code> row counts a comment because a <code>?raw</code> import hands the test the file's text. Through a normal import, comments do not count.</p>
+</article>
+<article class="panel topic">
+<h3 id="git-mode---each-with-bun-preload-files"><a href="#git-mode---each-with-bun-preload-files">--each with Bun preload files</a></h3>
+<p>Every test <code>bun test</code> runs first loads the files <code>preload</code> and <code>[test] preload</code> name in <code>bunfig.toml</code>. byakugan reads the <code>bunfig.toml</code> in each matched file's directory and every directory above it. Each case runs in git mode and against a manifest. <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/limits.md#bun-test-settings">Limits</a> has the rules.</p>
+<pre class="code"># packages/a/bunfig.toml
+[test]
+preload = &quot;../../test-setup.ts&quot;
+# packages/b/bunfig.toml
+[test]
+preload = [&quot;../../test-setup.ts&quot;]</pre>
+<pre class="code">// test-setup.ts
+import { reset } from './test-helpers';
+reset();
+// packages/a/src/a.test.ts imports ./a, packages/b/src/b.test.ts and b2.test.ts import ./b</pre>
+<div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td>Edit <code>test-setup.ts</code></td><td>selects all three tests of both packages</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L84">bunfig.test.ts:84</a></td></tr>
+<tr><td>Edit <code>packages/a/src/a.ts</code></td><td>selects <code>packages/a/src/a.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L83">bunfig.test.ts:83</a></td></tr>
+</tbody></table></div>
+<details class="more">
+<summary>14 more cases</summary>
+<div class="scroll"><table class="table"><thead><tr><th>Setup</th><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td>above</td><td>No change</td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L82">bunfig.test.ts:82</a></td></tr>
+<tr><td>same</td><td>Edit <code>test-helpers.ts</code>, which <code>test-setup.ts</code> imports</td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L85">bunfig.test.ts:85</a></td></tr>
+<tr><td>same</td><td>Add <code>timeout</code> to <code>packages/a/bunfig.toml</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L86">bunfig.test.ts:86</a></td></tr>
+<tr><td>same</td><td>Add <code>./extra.ts</code> to the preload list of package <code>b</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L87">bunfig.test.ts:87</a></td></tr>
+<tr><td>same</td><td>Delete <code>test-setup.ts</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L88">bunfig.test.ts:88</a></td></tr>
+<tr><td>same</td><td>Delete <code>packages/a/bunfig.toml</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L89">bunfig.test.ts:89</a></td></tr>
+<tr><td>same</td><td>Add <code>packages/a/src/bunfig.toml</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L90">bunfig.test.ts:90</a></td></tr>
+<tr><td>same, plus <code>other.ts</code></td><td>Edit <code>other.ts</code>, which no preload imports</td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L91">bunfig.test.ts:91</a></td></tr>
+<tr><td><code>packages/a/bunfig.toml</code> has a top-level <code>preload</code> instead</td><td>Edit <code>test-helpers.ts</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L94">bunfig.test.ts:94</a></td></tr>
+<tr><td><code>packages/a/bunfig.toml</code> has an unclosed list</td><td>Edit <code>packages/b/src/b.ts</code></td><td>selects all, with a warning</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L99">bunfig.test.ts:99</a></td></tr>
+<tr><td><code>packages/a/bunfig.toml</code> preloads <code>./missing.ts</code></td><td>Edit <code>packages/b/src/b.ts</code></td><td>selects all, with a warning</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L105">bunfig.test.ts:105</a></td></tr>
+<tr><td><code>tools/bunfig.toml</code>, in a directory without matched tests, preloads <code>tools-setup.ts</code></td><td>Edit <code>tools-setup.ts</code></td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L110">bunfig.test.ts:110</a></td></tr>
+<tr><td>No <code>bunfig.toml</code> anywhere</td><td>Edit <code>test-setup.ts</code></td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L119">bunfig.test.ts:119</a></td></tr>
+<tr><td>same</td><td>Edit <code>packages/b/src/b.ts</code></td><td>selects <code>b.test.ts</code> and <code>b2.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L120">bunfig.test.ts:120</a></td></tr>
+</tbody></table></div>
+</details>
 </article>
 <article class="panel topic">
 <h3 id="git-mode---each-against-a-manifest"><a href="#git-mode---each-against-a-manifest">--each against a manifest</a></h3>
@@ -2757,7 +2794,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 900 cases' : '900 cases';
+    count.textContent = terms.length ? shown + ' of 916 cases' : '916 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

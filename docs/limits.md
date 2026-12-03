@@ -109,6 +109,32 @@ These can miss a change:
 Yarn Plug'n'Play is not supported, since byakugan reads packages from
 `node_modules`. Windows paths are untested.
 
+### Bun test settings
+
+`bun test` reads `bunfig.toml` from the directory it runs in, and every test
+it runs first loads the files that `preload` and `[test] preload` name. For
+`--each`, byakugan takes the `bunfig.toml` in the directory of each matched
+file and in every directory above it, up to the repository root, since `bun
+test` may run from the package, the workspace root or anywhere between. It
+does not know which one your CI runs from, so it counts them all:
+
+- A change to any of these `bunfig.toml` files, adding one or deleting one
+  reaches every matched file, not only the files under it.
+- Their preload files and everything those import are shared entries, like
+  `vitest.setup.*`. A change there reaches every matched file.
+- A `bunfig.toml` byakugan cannot parse, a preload it cannot resolve (a
+  deleted file, for example) and a preload outside the repository make every
+  matched file count as reached, on every run, with a warning.
+
+A `bunfig.toml` in a directory that holds no matched file, Bun's global
+config (`~/.bunfig.toml`), `--preload` and `--config` on the command line are
+not read. Add such files to `inputs` in `byakugan.json`.
+
+The app verdict, without `--each`, ignores `bunfig.toml`. A top-level
+`preload` also runs before `bun run`, so an app that runs its source under
+Bun, rather than a bundle, changes when the preload does. List `bunfig.toml`
+under `inputs` and the preload file under `entry` for such an app.
+
 ## Security
 
 byakugan reads a pull request's files, so treat its input as untrusted.
