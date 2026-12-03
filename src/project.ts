@@ -77,6 +77,11 @@ export interface Project {
   entryPatterns: string[];
   /** Absolute paths that config files name, present or not. Deleting one changes the build. */
   namedFiles: string[];
+  /**
+   * Set by `eachProject`: why `--each` cannot tell which matched files a change reaches, such as a
+   * `bunfig.toml` it cannot read. A change then reaches every file.
+   */
+  eachBlind?: string[];
   packages: string[];
   jsxImportSource: string;
   manifest: Record<string, unknown> | undefined;

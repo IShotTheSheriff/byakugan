@@ -103,6 +103,53 @@ export const padded = (s) => pad(s, 4);
 
 The `?raw` row counts a comment because a `?raw` import hands the test the file's text. Through a normal import, comments do not count.
 
+## --each with Bun preload files
+
+Every test `bun test` runs first loads the files `preload` and `[test] preload` name in `bunfig.toml`. byakugan reads the `bunfig.toml` in each matched file's directory and every directory above it. Each case runs in git mode and against a manifest. [Limits](../limits.md#bun-test-settings) has the rules.
+
+```toml
+# packages/a/bunfig.toml
+[test]
+preload = "../../test-setup.ts"
+# packages/b/bunfig.toml
+[test]
+preload = ["../../test-setup.ts"]
+```
+
+```ts
+// test-setup.ts
+import { reset } from './test-helpers';
+reset();
+// packages/a/src/a.test.ts imports ./a, packages/b/src/b.test.ts and b2.test.ts import ./b
+```
+
+| Change | Result | Test |
+| --- | --- | --- |
+| Edit `test-setup.ts` | selects all three tests of both packages | [bunfig.test.ts:84](../../test/bunfig.test.ts#L84) |
+| Edit `packages/a/src/a.ts` | selects `packages/a/src/a.test.ts` | [bunfig.test.ts:83](../../test/bunfig.test.ts#L83) |
+
+<details>
+<summary>14 more cases</summary>
+
+| Setup | Change | Result | Test |
+| --- | --- | --- | --- |
+| above | No change | selects none | [bunfig.test.ts:82](../../test/bunfig.test.ts#L82) |
+| same | Edit `test-helpers.ts`, which `test-setup.ts` imports | selects all three | [bunfig.test.ts:85](../../test/bunfig.test.ts#L85) |
+| same | Add `timeout` to `packages/a/bunfig.toml` | selects all three | [bunfig.test.ts:86](../../test/bunfig.test.ts#L86) |
+| same | Add `./extra.ts` to the preload list of package `b` | selects all three | [bunfig.test.ts:87](../../test/bunfig.test.ts#L87) |
+| same | Delete `test-setup.ts` | selects all three | [bunfig.test.ts:88](../../test/bunfig.test.ts#L88) |
+| same | Delete `packages/a/bunfig.toml` | selects all three | [bunfig.test.ts:89](../../test/bunfig.test.ts#L89) |
+| same | Add `packages/a/src/bunfig.toml` | selects all three | [bunfig.test.ts:90](../../test/bunfig.test.ts#L90) |
+| same, plus `other.ts` | Edit `other.ts`, which no preload imports | selects none | [bunfig.test.ts:91](../../test/bunfig.test.ts#L91) |
+| `packages/a/bunfig.toml` has a top-level `preload` instead | Edit `test-helpers.ts` | selects all three | [bunfig.test.ts:94](../../test/bunfig.test.ts#L94) |
+| `packages/a/bunfig.toml` has an unclosed list | Edit `packages/b/src/b.ts` | selects all, with a warning | [bunfig.test.ts:99](../../test/bunfig.test.ts#L99) |
+| `packages/a/bunfig.toml` preloads `./missing.ts` | Edit `packages/b/src/b.ts` | selects all, with a warning | [bunfig.test.ts:105](../../test/bunfig.test.ts#L105) |
+| `tools/bunfig.toml`, in a directory without matched tests, preloads `tools-setup.ts` | Edit `tools-setup.ts` | selects none | [bunfig.test.ts:110](../../test/bunfig.test.ts#L110) |
+| No `bunfig.toml` anywhere | Edit `test-setup.ts` | selects none | [bunfig.test.ts:119](../../test/bunfig.test.ts#L119) |
+| same | Edit `packages/b/src/b.ts` | selects `b.test.ts` and `b2.test.ts` | [bunfig.test.ts:120](../../test/bunfig.test.ts#L120) |
+
+</details>
+
 ## --each against a manifest
 
 `hash --each <glob> --manifest <file>` also saves one fingerprint per matched file, over the fragments that file reaches, and `affected --each <glob> --base-manifest <file>` selects the files whose fingerprint moved. This catches a fragment that left the graph, which gives the walk nowhere to start.
