@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://unpkg.com/byakugan-cli/byakugan.schema.json",
+  "title": "byakugan.json",
+  "description": "Configuration of one app for byakugan. Every field is optional. docs/configuration.md describes each one.",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "strings": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "relativeGlobs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "not": { "pattern": "^!?(/|\\\\|[A-Za-z]:)" }
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "description": "This schema, for the editor. byakugan ignores it.",
+      "type": "string"
+    },
+    "entry": {
+      "description": "Extra entry globs, relative to the project directory, added to the detected ones. Every export of an entry counts as used. A pattern that starts with ! excludes files.",
+      "$ref": "#/definitions/relativeGlobs"
+    },
+    "inputs": {
+      "description": "Extra globs, relative to the project directory, hashed as whole files, such as messages/*.json. A pattern that starts with ! excludes files.",
+      "$ref": "#/definitions/relativeGlobs"
+    },
+    "packages": {
+      "description": "Packages tracked by installed version, for tools that read your code without importing it.",
+      "$ref": "#/definitions/strings"
+    },
+    "framework": {
+      "description": "Overrides framework detection. none disables framework entries.",
+      "enum": ["next", "vite", "react-router", "nuxt", "sveltekit", "astro", "react-native", "none"]
+    },
+    "conditions": {
+      "description": "Export conditions tried first. Use [\"source\"] when workspace packages point exports at dist.",
+      "$ref": "#/definitions/strings"
+    },
+    "modularizeImports": {
+      "description": "Maps a named import of a package to a file, like the Next.js option of the same name. Merged over the built-in lodash rule.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["transform"],
+        "properties": {
+          "transform": {
+            "description": "Path the member maps to. {{member}} is the imported name; {{kebabCase member}}, {{camelCase member}}, {{lowerCase member}} and {{upperCase member}} change its case.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "jsxImportSource": {
+      "description": "Package that provides the JSX runtime. Defaults to compilerOptions.jsxImportSource from tsconfig.json, then react.",
+      "type": "string"
+    },
+    "generated": {
+      "description": "Git-ignored files the build generates (globs relative to the project directory), such as a Prisma client. Git mode skips its \"ignored by git\" reason for them. List the generator's inputs in inputs.",
+      "$ref": "#/definitions/relativeGlobs"
+    },
+    "virtual": {
+      "description": "Specifiers a bundler plugin provides (globs), such as ~icons/** for unplugin-icons. They no longer count as unresolved.",
+      "$ref": "#/definitions/strings"
+    },
+    "env": {
+      "description": "Environment variables whose values count when live code reads them (globs over names), such as API_*. Added to NEXT_PUBLIC_* in Next.js and VITE_* in Vite.",
+      "$ref": "#/definitions/strings"
+    },
+    "mode": {
+      "description": "behavior (default): an unaffected app runs the same. strict: its build output is the same too. --strict on the command line sets strict.",
+      "enum": ["behavior", "strict"]
+    },
+    "tailwind": {
+      "description": "false skips Tailwind and the hash of the CSS it generates, for checks that never read that CSS.",
+      "type": "boolean"
+    },
+    "tailwindDir": {
+      "description": "Directory whose PostCSS and Tailwind configs compile the stylesheets, relative to the project. It must exist inside the repository.",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "^(/|\\\\|[A-Za-z]:)" }
+    },
+    "postcssFromStylesheet": {
+      "description": "true reads each stylesheet's PostCSS config from its own directory up to the repository root, as webpack's postcss-loader does.",
+      "type": "boolean"
+    }
+  }
+}

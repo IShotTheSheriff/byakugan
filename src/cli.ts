@@ -254,7 +254,7 @@ const hintFor = (message: string, values: Values): string | undefined => {
   if (/is not a byakugan manifest/.test(message)) return 'Write a manifest with: byakugan hash --manifest <file>';
   if (/ENOENT/.test(message) && values['base-manifest']) return 'No manifest at that path. Save one on the base commit with "byakugan hash --manifest <file>". In CI, fall back to --base <ref> when the cache has none.';
   if (/ENOENT|ENOTDIR/.test(message) && values.cwd) return `Check the directory passed to -C (${values.cwd}).`;
-  if (/is not valid JSON|must be a list of strings|must be one of|must hold a JSON object|must be a string|must be an object/.test(message)) return 'docs/configuration.md lists every byakugan.json field. "byakugan guide" shows common setups.';
+  if (/is not valid JSON|must be a list of strings|must be one of|must hold a JSON object|must be a string|must be an object|must be true or false|must be a directory|"transform" string|patterns are relative/.test(message)) return 'docs/configuration.md lists every byakugan.json field. "byakugan guide" shows common setups.';
   if (/is not a commit in this clone/.test(message)) return 'Fetch the base first (git fetch origin main) and name it as origin/main. In GitHub Actions set fetch-depth: 0 on actions/checkout.';
   return undefined;
 };
