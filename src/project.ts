@@ -59,7 +59,7 @@ export interface Config {
 }
 
 export type Mode = 'behavior' | 'strict';
-const MODES = ['behavior', 'strict'];
+export const MODES = ['behavior', 'strict'];
 
 export interface Project {
   dir: string;
@@ -804,7 +804,7 @@ const sassGlobals = (text: string): string[] => {
 };
 
 const LIST_FIELDS = ['entry', 'inputs', 'packages', 'conditions', 'generated', 'virtual', 'env'] as const;
-const FRAMEWORKS = ['next', 'vite', 'react-router', 'nuxt', 'sveltekit', 'astro', 'react-native', 'none'];
+export const FRAMEWORKS = ['next', 'vite', 'react-router', 'nuxt', 'sveltekit', 'astro', 'react-native', 'none'];
 
 /** byakugan.json in the shape the tool expects. A string where a list belongs would spread into one glob per character. */
 const checkConfig = (file: string, value: unknown): Config => {
@@ -834,6 +834,12 @@ const checkConfig = (file: string, value: unknown): Config => {
   const rules = config.modularizeImports;
   if (rules !== undefined && (typeof rules !== 'object' || rules === null || Array.isArray(rules))) {
     throw new Error(`${file}: "modularizeImports" must be an object`);
+  }
+  for (const [name, rule] of Object.entries(rules ?? {})) {
+    const transform = (rule as { transform?: unknown } | null)?.transform;
+    if (typeof transform !== 'string' || transform === '') {
+      throw new Error(`${file}: "modularizeImports" rule for "${name}" must be an object with a "transform" string`);
+    }
   }
   return config as Config;
 };

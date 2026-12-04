@@ -40,6 +40,7 @@
   },
   "files": [
     "bin",
+    "byakugan.schema.json",
     "dist",
     "docs",
     "skills",

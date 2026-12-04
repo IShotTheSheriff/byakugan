@@ -106,7 +106,9 @@ Generated code that git ignores, such as a Prisma client, belongs under
 ```
 
 Run `doctor` again after each fix. Stop when it exits with 0.
-[configuration.md](configuration.md) lists every `byakugan.json` field.
+[configuration.md](configuration.md) lists every `byakugan.json` field. Add
+`"$schema": "https://unpkg.com/byakugan-cli/byakugan.schema.json"` to the
+file and your editor completes the fields and marks mistakes.
 
 ## Step 4: check a few verdicts by hand
 

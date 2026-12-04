@@ -43,7 +43,10 @@ comes after two weeks without a miss, and the user decides it, not you.
 
 3. **Find the apps.** Run `npx --no-install byakugan doctor --workspace
    --json` from the workspace root. Compare its apps with the list from step
-   1. A missing deployable gets a `byakugan.json` with `"entry"`. A library
+   1. A missing deployable gets a `byakugan.json` with `"entry"`. Start
+   every new `byakugan.json` with
+   `"$schema": "https://unpkg.com/byakugan-cli/byakugan.schema.json"`, so
+   the editor checks it (configuration.md, Schema and errors). A library
    listed as an app costs time, not correctness; leave it. If you cannot tell
    whether a package is deployed, ask.
 

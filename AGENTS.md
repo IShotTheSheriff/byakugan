@@ -171,6 +171,10 @@ docs/limits.md its limits; read both first.
 - A new warning in graph.ts needs a rule in `RULES` (doctor.ts) and a row in
   the table of docs/adopting.md, step 3. A new option needs an entry in
   `OPTIONS` and in the `options` of each command that takes it.
+- A new `byakugan.json` field goes into `Config` and `checkConfig`
+  (project.ts), `byakugan.schema.json` and the table in
+  docs/configuration.md. test/config-schema.test.ts fails when the schema or
+  the table misses a field of `Config`.
 - The Tailwind worker builds both sides of a comparison the same way
   (`scanFiles` on contents, fresh compiler). `compiler.build` accumulates
   candidates, so never reuse a compiler across builds.
