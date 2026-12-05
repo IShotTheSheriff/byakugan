@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, renameSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { affected, analyze, loadProject } from '../src/index.ts';
-import { app, write } from './helpers.ts';
+import { app, edit, write } from './helpers.ts';
 
 const keysOf = (dir: string) => [...analyze({ cwd: dir }).live.keys()];
 
@@ -183,3 +183,67 @@ const move = (dir: string, path: string) => {
   mkdirSync(join(dir, '..', 'moved'), { recursive: true });
   renameSync(join(dir, path), join(dir, '..', 'moved', path.replaceAll('/', '_')));
 };
+
+// Knip 6.48.0 and 6.50.0 (#2494) read the function directories netlify.toml names and netlify/server.
+describe('Netlify functions', () => {
+  const site = (toml: string) =>
+    app(
+      {
+        'package.json': { name: 'site', private: true },
+        '.gitignore': 'node_modules/\n',
+        'netlify.toml': toml,
+        'index.js': "console.log('site');\n",
+        'fns/hello.js': "export default () => new Response('hello');\n",
+        'fns/greet/index.ts': "export default () => new Response('greet');\n",
+        'fns/named/named.mjs': "export default () => new Response('named');\n",
+        'fns/lib/helper.js': "export const helper = () => 'helper';\n",
+        'edge/geo.ts': "export default () => new Response('geo');\n",
+        'netlify/server/index.js': "export default () => new Response('server');\n",
+      },
+      { repo: true }
+    );
+  const since = (dir: string) => affected({ cwd: dir, base: 'main' });
+  const touch = (dir: string, path: string) => edit(dir, path, s => `${s}console.log('changed');\n`);
+
+  for (const toml of ['[functions]\n  directory = "fns"\n', '[build]\n  functions = "./fns/"\n  edge_functions = "edge"\n', '[build]\nbase = "."\n[functions]\ndirectory = "fns"\n']) {
+    test(`a function in the directory netlify.toml names counts: ${JSON.stringify(toml)}`, () => {
+      for (const path of ['fns/hello.js', 'fns/greet/index.ts', 'fns/named/named.mjs']) {
+        const dir = site(toml);
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+    });
+  }
+
+  test('an edge function in [build] edge_functions counts', () => {
+    const dir = site('[build]\n  edge_functions = "edge"\n');
+    touch(dir, 'edge/geo.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('a file in the directory that is no function and that nothing imports does not count', () => {
+    const dir = site('[functions]\n  directory = "fns"\n');
+    touch(dir, 'fns/lib/helper.js');
+    assert.equal(since(dir).affected, false);
+  });
+
+  test('without the setting the directory does not count', () => {
+    const dir = site('[build]\n  publish = "dist"\n');
+    touch(dir, 'fns/hello.js');
+    assert.equal(since(dir).affected, false);
+  });
+
+  test('deleting a function is affected', () => {
+    for (const path of ['fns/hello.js', 'fns/named/named.mjs']) {
+      const dir = site('[functions]\n  directory = "fns"\n');
+      rmSync(join(dir, path));
+      assert.equal(since(dir).affected, true, path);
+    }
+  });
+
+  test('netlify/server/index.js counts', () => {
+    const dir = site('');
+    touch(dir, 'netlify/server/index.js');
+    assert.equal(since(dir).affected, true);
+  });
+});

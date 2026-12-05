@@ -107,6 +107,50 @@ export default { plugins: { '@tailwindcss/postcss': {} } };
 | Load the project | byakugan tracks `@svgr/webpack` and `@tailwindcss/postcss` by version | [next.test.ts:90](../../test/next.test.ts#L90) |
 | Delete `app/global-not-found.tsx` | affected, reason `app/global-not-found.tsx`, detail says it was an entry | [next.test.ts:239](../../test/next.test.ts#L239) |
 
+## Modules `next.config` names by path
+
+Next.js loads `images.loaderFile`, `cacheHandler` and `cacheHandlers` by path, often through `require.resolve` and without an extension. A relative path in `next.config` that resolves to a module makes that module an entry.
+
+```js
+// next.config.js
+module.exports = {
+  images: { loader: 'custom', loaderFile: './image-loader.js' },
+  cacheHandler: require.resolve('./cache-handler.mjs'),
+  cacheHandlers: { remote: require.resolve('./remote-handler'), local: path.resolve(__dirname, './lib/local-handler') },
+};
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `remote-handler.ts`, `lib/local-handler/index.js`, `image-loader.js` or `cache-handler.mjs` [next.test.ts:289](../../test/next.test.ts#L289) | Edit `spare-handler.ts`, which the config does not name [next.test.ts:289](../../test/next.test.ts#L289) |
+| Delete `remote-handler.ts` [next.test.ts:300](../../test/next.test.ts#L300) | `basePath: './nowhere'`, which names no file, adds no entry [next.test.ts:306](../../test/next.test.ts#L306) |
+
+## Netlify functions
+
+`netlify/functions`, `netlify/edge-functions` and `netlify/server/index.*` are entries in every project. `netlify.toml` can name other directories: `[functions] directory`, `[build] functions` and `[build] edge_functions`, relative to `[build] base`. In those, the entries are the files Netlify bundles: `<dir>/<name>.js`, `<dir>/<name>/index.js` and `<dir>/<name>/<name>.js`.
+
+```toml
+# netlify.toml
+[functions]
+  directory = "fns"
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `fns/hello.js`, `fns/greet/index.ts` or `fns/named/named.mjs` [frameworks.test.ts:209](../../test/frameworks.test.ts#L209) | Edit `fns/lib/helper.js`, which nothing imports [frameworks.test.ts:224](../../test/frameworks.test.ts#L224) |
+
+<details>
+<summary>4 more cases</summary>
+
+| Setup | Change | Result | Test |
+| --- | --- | --- | --- |
+| `[build] edge_functions = "edge"` | Edit `edge/geo.ts` | affected | [frameworks.test.ts:218](../../test/frameworks.test.ts#L218) |
+| `netlify.toml` names no function directory | Edit `fns/hello.js` | unaffected | [frameworks.test.ts:230](../../test/frameworks.test.ts#L230) |
+| The config above | Delete `fns/hello.js` or `fns/named/named.mjs` | affected | [frameworks.test.ts:236](../../test/frameworks.test.ts#L236) |
+| Any project | Edit `netlify/server/index.js` | affected | [frameworks.test.ts:244](../../test/frameworks.test.ts#L244) |
+
+</details>
+
 ## Vite
 
 Vite starts from the `<script type="module">` tags in `index.html`. byakugan reads the same tags, plus the stylesheets the page links and the pages that `rollupOptions.input` in `vite.config.ts` lists.

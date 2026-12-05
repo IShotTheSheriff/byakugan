@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { affected, analyze, loadProject } from '../src/index.ts';
-import { commitAll, edit, initRepo, write } from './helpers.ts';
+import { app, commitAll, edit, initRepo, write } from './helpers.ts';
 
 /** A Next.js app with the patterns that do not show up as static imports. */
 const nextApp = () => {
@@ -253,5 +253,62 @@ describe('git mode for files reached by pattern', () => {
     const result = since(dir);
     assert.ok(result.affected);
     assert.match(result.reasons[0].detail, /refers to this path/);
+  });
+});
+
+// Knip 6.45.0 (#2319) reads loaderFile and cache handler paths. Without an extension the handler read as unaffected.
+describe('modules next.config names by path', () => {
+  const config = [
+    "const path = require('node:path');",
+    'module.exports = {',
+    "  images: { loader: 'custom', loaderFile: './image-loader.js' },",
+    "  cacheHandler: require.resolve('./cache-handler.mjs'),",
+    "  cacheHandlers: { remote: require.resolve('./remote-handler'), local: path.resolve(__dirname, './lib/local-handler') },",
+    "  basePath: './nowhere',",
+    '};',
+    '',
+  ].join('\n');
+  const repo = () =>
+    app(
+      {
+        'package.json': { name: 'shop', dependencies: { next: '16.0.0', react: '19.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'node_modules/next/package.json': '{ "name": "next", "version": "16.0.0" }',
+        'next.config.js': config,
+        'app/page.tsx': 'export default function Home() {\n  return <p>Home</p>;\n}\n',
+        'image-loader.js': "export default function loader({ src }) { return src + '?a'; }\n",
+        'cache-handler.mjs': 'export default class Handler {}\n',
+        'remote-handler.ts': "export default { get: () => 'remote' };\n",
+        'lib/local-handler/index.js': "module.exports = { get: () => 'local' };\n",
+        'spare-handler.ts': "export default { get: () => 'spare' };\n",
+      },
+      { repo: true }
+    );
+  const since = (dir: string) => affected({ cwd: dir, base: 'main' });
+
+  test('a handler named without an extension counts, a file next to it does not', () => {
+    const dir = repo();
+    edit(dir, 'spare-handler.ts', s => s.replace('spare', 'other'));
+    assert.equal(since(dir).affected, false);
+    for (const file of ['remote-handler.ts', 'lib/local-handler/index.js', 'image-loader.js', 'cache-handler.mjs']) {
+      const fresh = repo();
+      edit(fresh, file, s => `${s}console.log('loaded');\n`);
+      assert.equal(since(fresh).affected, true, file);
+    }
+  });
+
+  test('deleting a handler named without an extension is affected', () => {
+    const dir = repo();
+    rmSync(join(dir, 'remote-handler.ts'));
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('a path that names no file is not an entry', () => {
+    const dir = repo();
+    const entries = loadProject({ cwd: dir }).entries.map(e => e.slice(dir.length + 1));
+    assert.ok(entries.includes('remote-handler.ts'));
+    assert.ok(entries.includes('lib/local-handler/index.js'));
+    assert.ok(!entries.includes('spare-handler.ts'));
+    assert.ok(!entries.some(e => e.startsWith('nowhere')));
   });
 });
