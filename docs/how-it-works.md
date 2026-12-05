@@ -31,10 +31,10 @@
      the root or in `src/`.
 
    Every project also gets `main` from `wrangler.{toml,json,jsonc}`, Vercel
-   `api/**` and Netlify functions (with the directories `netlify.toml` names),
-   files a config names in a string (Vite inputs such as `/app/client.ts`,
-   Next.js `cacheHandlers` paths with or without an extension), and the `entry` globs from
-   `byakugan.json`.
+   `api/**`, Netlify functions (with the directories `netlify.toml` names) and
+   `netlify/server/index.*`, files a config names in a string (Vite inputs
+   such as `/app/client.ts`, Next.js `cacheHandlers` paths with or without an
+   extension), and the `entry` globs from `byakugan.json`.
 2. **Fragments.** [oxc-parser][oxc] splits each reached module into fragments:
    top-level declarations, import bindings, export specifiers, `export *` lines,
    and the module's side effects (directives such as `'use client'`, bare

@@ -15,10 +15,12 @@ follows these too:
 | `'use client'` in a file a server component imports, with `strict` | Every export, since Next.js ships that module to the browser whole  |
 | `@import "tw-animate-css"`, `@import "shadcn/tailwind.css"`       | The package stylesheet, resolved with the `style` export condition   |
 | `@use 'tokens'`, `url("./bg.png")` in a stylesheet                | `_tokens.scss`, `bg.png`                                             |
+| `@include meta.load-css("theme")` in Sass                         | `_theme.scss`, as for `@use "theme"`                                 |
 | `@import "/src/theme.css"`, `url("@/assets/hero.png")`            | `src/theme.css` under the project root, the file the alias names     |
 | `@use "pkg:bootstrap"` in Sass                                    | The package stylesheet, as for `@use "bootstrap"`                    |
 | `@plugin`, `@config` in a Tailwind stylesheet                     | The plugin or config module                                          |
 | `loaders: ["@tailwindcss/turbopack"]` in `next.config.ts`         | The package version                                                  |
+| `require.resolve('./remote-handler')` in `next.config.js`         | `remote-handler.ts` as an entry. The extension is optional           |
 
 **CSS imported from code** (`import './globals.css'`, `import 'pkg/styles.css'`)
 is an ordinary import of a file hashed whole. The list of such imports, in
