@@ -165,6 +165,8 @@ const QUOTED = /url\(\s*(['"]?)([^'"\n)]*?)\1\s*\)|(['"])([^'"\n]*)\3/y;
 const STYLE_FROM = /(?:\bcomposes\s*:|@value\s)[^;{}]{0,500}?\bfrom\s+(['"])([^'"\n]+)\1/g;
 /** `@value colors: "./colors.css";`, a name for a path that `@value primary from colors` then uses. */
 const STYLE_VALUE_PATH = /@value\s+[\w-]+\s*:\s*(['"])([^'"\n]+\.(?:css|scss|sass|less|pcss))\1/g;
+/** Sass `meta.load-css("theme")`, under any namespace `@use "sass:meta" as m` gives it. */
+const STYLE_LOAD_CSS = /\b[\w-]+\.load-css\(\s*(['"])([^'"\n]+)\1/g;
 const STYLE_URL = /\burl\(\s*(['"]?)([^'")\s]+)\1\s*\)/g;
 const SCRIPT_SUFFIXES = ['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts'];
 const EXTERNAL_URL = /^([a-z][\w+.-]*:|\/|#)/i;
@@ -227,7 +229,7 @@ const stripStyleComments = (file: string, source: string) => {
 };
 
 /**
- * Files a stylesheet pulls in: `@import`, Sass `@use`/`@forward`, Tailwind `@reference`,
+ * Files a stylesheet pulls in: `@import`, Sass `@use`/`@forward`/`meta.load-css()`, Tailwind `@reference`,
  * `@plugin` and `@config`, CSS Modules `composes` and `@value`, and relative `url()` and
  * `image-set()` assets. Targets found next to the file become absolute paths (Sass partials
  * included). Package targets keep their specifier, prefixed `style:` for stylesheets.
@@ -262,6 +264,7 @@ const styleReferences = (file: string, raw: string): { specifiers: string[]; mis
   }
   for (const match of source.matchAll(STYLE_FROM)) addStyle(match[2], false);
   for (const match of source.matchAll(STYLE_VALUE_PATH)) addStyle(match[2], false);
+  if (/\.(scss|sass)$/.test(file)) for (const match of source.matchAll(STYLE_LOAD_CSS)) addStyle(match[2], false);
   // Images and fonts next to the stylesheet. `url(/x.png)` points at public/, an input already.
   const assets = [...[...source.matchAll(STYLE_URL)].map(m => m[2]), ...imageSetTargets(source)];
   for (const value of assets) {

@@ -93,7 +93,7 @@ A `<link>` or `<script>` in `index.html` makes its file an entry. byakugan skips
 
 ## What a stylesheet references
 
-byakugan follows every file a stylesheet names through `composes` and `@value` in CSS Modules, Sass `@import` and `@use`, Less `@import`, `url()` and `image-set()`. A file named only in a comment does not count.
+byakugan follows every file a stylesheet names through `composes` and `@value` in CSS Modules, Sass `@import`, `@use`, `@forward` and `meta.load-css()`, Less `@import`, `url()` and `image-set()`. A file named only in a comment does not count.
 
 ```scss
 // src/main.scss, imported by src/main.ts
@@ -203,6 +203,21 @@ export default {
 | `@use "sass:math"` in a stylesheet | No edit | not followed, no unresolved imports, no warnings | [styles.test.ts:985](../../test/styles.test.ts#L985) |
 
 </details>
+
+## Sass `meta.load-css()`
+
+A partial that `meta.load-css()` loads counts like one that `@use` names, partials and `pkg:` URLs included.
+
+```scss
+// src/main.scss, imported by src/main.ts
+@use "sass:meta";
+.dark { @include meta.load-css("theme"); }
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `src/_theme.scss`. Reason `src/_theme.scss` [styles.test.ts:1195](../../test/styles.test.ts#L1195) | Edit the sibling partial `src/_spare.scss` [styles.test.ts:1195](../../test/styles.test.ts#L1195) |
+| Delete `src/_theme.scss` [styles.test.ts:1204](../../test/styles.test.ts#L1204) | |
 
 ## `url()` behind an alias, and `@value` paths
 

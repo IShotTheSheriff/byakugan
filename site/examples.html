@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="916 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="929 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="916 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="929 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,18 +79,18 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">916 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">929 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">916 cases</output>
+        <output id="count" for="q">929 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
 <a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">187 cases</span></a>
-<a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">145 cases</span></a>
+<a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">148 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
-<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">108 cases</span></a>
+<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">118 cases</span></a>
 <a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">80 cases</span></a>
       </nav>
       <div class="panel reading">
@@ -1298,7 +1298,7 @@ export const x = 1;
 </section>
 <section class="section area-section" id="styles">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">145 cases</span><h2 class="display">CSS, Sass and <em>Tailwind.</em></h2></div>
+<div class="section-head"><span class="eyebrow">148 cases</span><h2 class="display">CSS, Sass and <em>Tailwind.</em></h2></div>
 <div class="prose intro">
 <p>Which edits to CSS, Sass, Less and Tailwind make an app affected, and which ones byakugan ignores.</p>
 <p>Every topic starts from these files unless its snippet names another setup, as Tailwind in a workspace and When Tailwind cannot run do:</p>
@@ -1366,7 +1366,7 @@ document.body.className = Header + styles.h + pure;</pre>
 </article>
 <article class="panel topic">
 <h3 id="styles-what-a-stylesheet-references"><a href="#styles-what-a-stylesheet-references">What a stylesheet references</a></h3>
-<p>byakugan follows every file a stylesheet names through <code>composes</code> and <code>@value</code> in CSS Modules, Sass <code>@import</code> and <code>@use</code>, Less <code>@import</code>, <code>url()</code> and <code>image-set()</code>. A file named only in a comment does not count.</p>
+<p>byakugan follows every file a stylesheet names through <code>composes</code> and <code>@value</code> in CSS Modules, Sass <code>@import</code>, <code>@use</code>, <code>@forward</code> and <code>meta.load-css()</code>, Less <code>@import</code>, <code>url()</code> and <code>image-set()</code>. A file named only in a comment does not count.</p>
 <pre class="code">// src/main.scss, imported by src/main.ts
 @import 'variables', 'mixins';
 // @use 'old';</pre>
@@ -1447,6 +1447,17 @@ export default {
 <tr><td><code>@use &quot;sass:math&quot;</code> in a stylesheet</td><td>No edit</td><td>not followed, no unresolved imports, no warnings</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/styles.test.ts#L985">styles.test.ts:985</a></td></tr>
 </tbody></table></div>
 </details>
+</article>
+<article class="panel topic">
+<h3 id="styles-sass-metaload-css"><a href="#styles-sass-metaload-css">Sass <code>meta.load-css()</code></a></h3>
+<p>A partial that <code>meta.load-css()</code> loads counts like one that <code>@use</code> names, partials and <code>pkg:</code> URLs included.</p>
+<pre class="code">// src/main.scss, imported by src/main.ts
+@use &quot;sass:meta&quot;;
+.dark { @include meta.load-css(&quot;theme&quot;); }</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>src/_theme.scss</code>. Reason <code>src/_theme.scss</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/styles.test.ts#L1195">styles.test.ts:1195</a></td><td>Edit the sibling partial <code>src/_spare.scss</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/styles.test.ts#L1195">styles.test.ts:1195</a></td></tr>
+<tr><td>Delete <code>src/_theme.scss</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/styles.test.ts#L1204">styles.test.ts:1204</a></td><td></td></tr>
+</tbody></table></div>
 </article>
 <article class="panel topic">
 <h3 id="styles-url-behind-an-alias-and-value-paths"><a href="#styles-url-behind-an-alias-and-value-paths"><code>url()</code> behind an alias, and <code>@value</code> paths</a></h3>
@@ -2109,7 +2120,7 @@ notes/readme.md</pre>
 </section>
 <section class="section area-section" id="frameworks">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">108 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
+<div class="section-head"><span class="eyebrow">118 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
 <div class="prose intro">
 <p>How byakugan finds entries and hidden inputs in each framework it detects, and how it picks the apps of a workspace. <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/frameworks.md">frameworks.md</a> has the short version with results from real projects.</p>
 </div>
@@ -2191,6 +2202,39 @@ export default { plugins: { '@tailwindcss/postcss': {} } };</pre>
 <tr><td>Load the project</td><td>byakugan tracks <code>@svgr/webpack</code> and <code>@tailwindcss/postcss</code> by version</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L90">next.test.ts:90</a></td></tr>
 <tr><td>Delete <code>app/global-not-found.tsx</code></td><td class="yes">affected, reason <code>app/global-not-found.tsx</code>, detail says it was an entry</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L239">next.test.ts:239</a></td></tr>
 </tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-modules-nextconfig-names-by-path"><a href="#frameworks-modules-nextconfig-names-by-path">Modules <code>next.config</code> names by path</a></h3>
+<p>Next.js loads <code>images.loaderFile</code>, <code>cacheHandler</code> and <code>cacheHandlers</code> by path, often through <code>require.resolve</code> and without an extension. A relative path in <code>next.config</code> that resolves to a module makes that module an entry.</p>
+<pre class="code">// next.config.js
+module.exports = {
+  images: { loader: 'custom', loaderFile: './image-loader.js' },
+  cacheHandler: require.resolve('./cache-handler.mjs'),
+  cacheHandlers: { remote: require.resolve('./remote-handler'), local: path.resolve(__dirname, './lib/local-handler') },
+};</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>remote-handler.ts</code>, <code>lib/local-handler/index.js</code>, <code>image-loader.js</code> or <code>cache-handler.mjs</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L289">next.test.ts:289</a></td><td>Edit <code>spare-handler.ts</code>, which the config does not name <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L289">next.test.ts:289</a></td></tr>
+<tr><td>Delete <code>remote-handler.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L300">next.test.ts:300</a></td><td><code>basePath: './nowhere'</code>, which names no file, adds no entry <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L306">next.test.ts:306</a></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-netlify-functions"><a href="#frameworks-netlify-functions">Netlify functions</a></h3>
+<p><code>netlify/functions</code>, <code>netlify/edge-functions</code> and <code>netlify/server/index.*</code> are entries in every project. <code>netlify.toml</code> can name other directories: <code>[functions] directory</code>, <code>[build] functions</code> and <code>[build] edge_functions</code>, relative to <code>[build] base</code>. In those, the entries are the files Netlify bundles: <code>&lt;dir&gt;/&lt;name&gt;.js</code>, <code>&lt;dir&gt;/&lt;name&gt;/index.js</code> and <code>&lt;dir&gt;/&lt;name&gt;/&lt;name&gt;.js</code>.</p>
+<pre class="code"># netlify.toml
+[functions]
+  directory = &quot;fns&quot;</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>fns/hello.js</code>, <code>fns/greet/index.ts</code> or <code>fns/named/named.mjs</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L209">frameworks.test.ts:209</a></td><td>Edit <code>fns/lib/helper.js</code>, which nothing imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L224">frameworks.test.ts:224</a></td></tr>
+</tbody></table></div>
+<details class="more">
+<summary>4 more cases</summary>
+<div class="scroll"><table class="table"><thead><tr><th>Setup</th><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td><code>[build] edge_functions = &quot;edge&quot;</code></td><td>Edit <code>edge/geo.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L218">frameworks.test.ts:218</a></td></tr>
+<tr><td><code>netlify.toml</code> names no function directory</td><td>Edit <code>fns/hello.js</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L230">frameworks.test.ts:230</a></td></tr>
+<tr><td>The config above</td><td>Delete <code>fns/hello.js</code> or <code>fns/named/named.mjs</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L236">frameworks.test.ts:236</a></td></tr>
+<tr><td>Any project</td><td>Edit <code>netlify/server/index.js</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L244">frameworks.test.ts:244</a></td></tr>
+</tbody></table></div>
+</details>
 </article>
 <article class="panel topic">
 <h3 id="frameworks-vite"><a href="#frameworks-vite">Vite</a></h3>
@@ -2794,7 +2838,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 916 cases' : '916 cases';
+    count.textContent = terms.length ? shown + ' of 929 cases' : '929 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

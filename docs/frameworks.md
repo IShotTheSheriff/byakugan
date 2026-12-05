@@ -89,7 +89,8 @@ Standalone Hono apps get their entries from the project layout:
   `wrangler` version is tracked, since it bundles the worker.
 - Node.js, Bun, Vercel: `src/index.ts`, `src/server.ts` or `src/app.ts`, unless
   `package.json` names an entry. Vercel `api/**` and Netlify functions count
-  too.
+  too, including the directories `netlify.toml` names and
+  `netlify/server/index.*`.
 - HonoX: `app/server.ts`, `app/client.ts`, `app/routes/**` and `app/islands/**`,
   plus the client inputs named in `vite.config.ts`. HonoX finds routes with
   `import.meta.glob`, and byakugan follows `import.meta.glob` in any file,

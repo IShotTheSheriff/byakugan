@@ -1178,3 +1178,32 @@ describe('stylesheet comments', () => {
     assert.deepEqual(reasonKeys(dir), ['src/tokens.css']);
   });
 });
+
+// Knip 6.49.0 (#2467) learned meta.load-css(); before it the loaded partial read as unaffected.
+describe('Sass meta.load-css()', () => {
+  const loadCss = () =>
+    app(
+      plain({
+        'src/main.ts': "import './main.scss';\n",
+        'src/main.scss': '@use "sass:meta";\n.dark { @include meta.load-css("theme"); }\n',
+        'src/_theme.scss': '.card { color: red; }\n',
+        'src/_spare.scss': '.spare { color: red; }\n',
+      }),
+      { repo: true }
+    );
+
+  test('a partial loaded by meta.load-css() counts, a sibling partial does not', () => {
+    const dir = loadCss();
+    edit(dir, 'src/_spare.scss', s => s.replace('red', 'blue'));
+    assert.equal(sinceMain(dir).affected, false);
+    git(dir, 'checkout', '-q', '.');
+    edit(dir, 'src/_theme.scss', s => s.replace('red', 'blue'));
+    assert.deepEqual(reasonKeys(dir), ['src/_theme.scss']);
+  });
+
+  test('deleting a partial meta.load-css() loads is affected', () => {
+    const dir = loadCss();
+    remove(dir, 'src/_theme.scss');
+    assert.equal(sinceMain(dir).affected, true);
+  });
+});

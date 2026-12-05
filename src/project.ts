@@ -183,7 +183,7 @@ const TOOL_INPUTS = [
 const INPUT_IGNORE = [...IGNORE, ...OS_FILES, '**/next-env.d.ts', '**/.react-router/**'];
 
 /** Entry points hosting platforms pick up from the file layout. */
-const PLATFORM_ENTRIES = [`api/**/*.${CODE}`, `netlify/{functions,edge-functions}/**/*.${CODE}`];
+const PLATFORM_ENTRIES = [`api/**/*.${CODE}`, `netlify/{functions,edge-functions}/**/*.${CODE}`, `netlify/server/index.${CODE}`];
 
 /** Build and runtime tools tracked by version in every project, when they are dependencies. */
 const TOOL_PACKAGES = ['typescript', 'wrangler', 'esbuild', 'tsx', 'tsup', 'tsdown', '@swc/core', '@vercel/node'];
@@ -287,6 +287,46 @@ const wrangler = (dir: string): { entries: string[]; inputs: string[]; named: st
   return out;
 };
 
+/**
+ * Netlify function directories `netlify.toml` names: `[functions] directory`, the older
+ * `[build] functions` and `[build] edge_functions`, relative to `[build] base` when set.
+ * Netlify bundles `<dir>/<name>.js`, `<dir>/<name>/index.js` and `<dir>/<name>/<name>.js`,
+ * nothing else in the directory. The default directories are in `PLATFORM_ENTRIES`.
+ */
+const netlify = (dir: string, boundary: string): { entries: string[]; patterns: string[]; deleted: string[] } => {
+  const out = { entries: [] as string[], patterns: [] as string[], deleted: [] as string[] };
+  const text = readText(join(dir, 'netlify.toml'));
+  if (text === undefined) return out;
+  const values: Record<string, string> = {};
+  let table = '';
+  for (const line of text.split('\n')) {
+    const header = /^\s*\[\s*([\w."-]+)\s*\]/.exec(line);
+    if (header) table = header[1];
+    const pair = /^\s*([\w-]+)\s*=\s*(["'])([^"'\n]*)\2/.exec(line);
+    if (pair && (table === 'build' || table === 'functions')) values[`${table}.${pair[1]}`] ??= pair[3];
+  }
+  const clean = (path: string | undefined) => {
+    const p = path?.trim().replace(/^\.\//, '').replace(/\/+$/, '');
+    return p && !/[*?{}[\]!]/.test(p) && !p.split('/').includes('..') && !p.startsWith('/') ? p : undefined;
+  };
+  const base = clean(values['build.base']);
+  for (const value of [values['functions.directory'], values['build.functions'], values['build.edge_functions']]) {
+    const fns = clean(value);
+    if (!fns) continue;
+    // A path relative to the base, or to this directory when netlify.toml already sits in the base.
+    for (const d of new Set([fns, ...(base ? [`${base}/${fns}`] : [])])) {
+      out.patterns.push(`${d}/*.${CODE}`, `${d}/*/index.${CODE}`);
+      // A glob cannot say `<name>/<name>.js`, so the entries come from a filter, and git mode
+      // counts the deletion of any file one level down: the file is gone, nothing is left to filter.
+      out.deleted.push(`${d}/*/*.${CODE}`);
+      for (const file of glob(dir, [`${d}/*/*.${CODE}`], boundary)) {
+        if (basename(file).replace(/\.[^.]+$/, '') === basename(dirname(file))) out.entries.push(file);
+      }
+    }
+  }
+  return out;
+};
+
 /** Config files whose string literals can name packages or files: `plugins: ["@tailwindcss/postcss"]`. */
 const CONFIG_FILE = /(^|[\\/])(next|postcss|tailwind|babel|vite|react-router)\.config\.[cm]?[jt]s$|(^|[\\/])\.(babelrc|postcssrc)(\.json)?$/;
 
@@ -310,9 +350,23 @@ const filesNamedIn = (files: string[], dir: string, named: string[]): string[] =
       if (target !== file && /\.[cm]?[jt]sx?$|\.css$/.test(target)) named.push(target);
       if (target !== file && !target.includes('/node_modules/') && !isBuildOutput(relative(dir, target)) && isFile(target)) out.push(target);
     }
+    // `cacheHandlers: { remote: require.resolve('./remote-handler') }`: Next.js loads a module by path, extension optional.
+    if (!NEXT_CONFIG.test(file)) continue;
+    for (const match of text.matchAll(/['"`](\.{1,2}\/[^'"`\s*?:<>|{}$]+)['"`]/g)) {
+      const base = resolve(dirname(file), match[1]);
+      if (/\.[A-Za-z0-9]{1,6}$/.test(base) || base.includes('/node_modules/') || isBuildOutput(relative(dir, base))) continue;
+      // Every candidate is named, so git mode still matches the file after the pull request deletes it.
+      const candidates = [base, `${base}/index`].flatMap(b => MODULE_SUFFIXES.map(e => b + e));
+      named.push(...candidates);
+      const found = candidates.find(isFile);
+      if (found) out.push(found);
+    }
   }
   return out;
 };
+
+const NEXT_CONFIG = /(^|[\\/])next\.config\.[cm]?[jt]s$/;
+const MODULE_SUFFIXES = ['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx'];
 
 const isFile = (path: string) => {
   try {
@@ -707,8 +761,10 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
 
   entryPatterns.push(...PLATFORM_ENTRIES, ...Object.entries(PLUGIN_ENTRIES).flatMap(([pkg, patterns]) => (pkg in deps ? patterns : [])));
   const workers = wrangler(dir);
+  const functions = netlify(dir, repo ?? root);
+  entryPatterns.push(...functions.patterns);
   for (const file of glob(dir, [...entryPatterns, ...(config.entry ?? [])], repo ?? root)) entries.push(file);
-  entries.push(...workers.entries);
+  entries.push(...workers.entries, ...functions.entries);
   const namedFiles = [...workers.named];
   const tsconfig = readTsconfig(configFileOf(dir) ?? join(dir, 'tsconfig.json'), repo ?? root);
   namedFiles.push(...tsconfig.missing);
@@ -767,7 +823,7 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
     entries: [...new Set(entries)].sort(),
     inputs: [...new Set(inputs)].sort(),
     inputPatterns,
-    entryPatterns: [...entryPatterns, ...(config.entry ?? [])],
+    entryPatterns: [...entryPatterns, ...(config.entry ?? []), ...functions.deleted],
     namedFiles: [...new Set(namedFiles)].sort(),
     packages: [
       ...new Set([...packages.filter(p => p in deps), ...implicit.filter(p => installed(dir, p)), ...(config.packages ?? [])]),
