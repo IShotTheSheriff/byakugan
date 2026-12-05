@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { parseJsonc } from './jsonc.ts';
 
 /** Assets above this size are hashed in chunks instead of read into memory. */
 export const BIG_FILE = 16 * 1024 * 1024;
@@ -59,4 +60,24 @@ export const stripBlocks = (text: string, open: string, close: string): string =
     pos = end + close.length;
   }
   return out + text.slice(pos);
+};
+
+export const isFile = (path: string) => {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/** A JSON (or JSONC) object from a regular file. Undefined when it is missing, invalid or not an object. */
+export const readJson = (file: string): Record<string, unknown> | undefined => {
+  const text = readText(file);
+  if (text === undefined) return;
+  try {
+    const value = parseJsonc(text);
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
+  } catch {
+    return;
+  }
 };

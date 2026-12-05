@@ -52,9 +52,25 @@ docs/limits.md its limits; read both first.
   it like an import, or records the alias targets in `patterns.missing`.
 - `src/tailwind.ts`, `src/tailwind-worker.ts`: runs the project's Tailwind in a
   child process and hashes the CSS it generates (`<root>.css#<tailwind>`).
-- `src/project.ts`: framework detection, entries, inputs, tracked packages.
-  `FRAMEWORK_GENERATED` and `FRAMEWORK_VIRTUAL` merge into `generated` and
-  `virtual`, and `aliases` holds `$lib` and Nuxt's `~`.
+- `src/project.ts`: `loadProject`, which detects the framework, asks its
+  definition for entries, inputs and tracked packages, adds the add-ons and
+  what config files name, and reads the tsconfig chain. A definition's
+  `generated` and `virtual` merge into the config's, and its `aliases` (`$lib`,
+  Nuxt's `~`) become `project.aliases`.
+- `src/frameworks/`: one file per framework (`next.ts`, `vite.ts`,
+  `react-router.ts`, `nuxt.ts`, `sveltekit.ts`, `astro.ts`,
+  `react-native.ts`, `none.ts`), each exporting a `FrameworkDefinition`
+  (`types.ts`). `index.ts` holds `FRAMEWORK_DEFINITIONS`, the order of
+  `byakugan.json`'s `framework` values, and `DETECTION_ORDER`, which
+  `loadProject` tries top to bottom. `setup()` returns the entries, entry and
+  input globs and tracked packages; the other fields (resolver conditions,
+  platforms, inlined env globs, `provides`, `clientReferences`,
+  `inlinesCssImports`, `envModules`) are read by graph.ts, and the
+  `detect.configs` names by workspace.ts. `addons.ts` holds what applies in
+  every framework: `PLATFORM_ENTRIES` (Vercel `api/`, Netlify), `PLUGIN_ENTRIES`
+  (next-intl, Sentry, HonoX, by dependency), `wrangler()` and `netlify()`
+  (function directories from `netlify.toml`). `next.ts` also reads module
+  paths in `next.config` (`modulesNamedInNextConfig`).
 - `src/workspace.ts`: the apps of a workspace for `--workspace`. The CLI gives
   every app's graph one `ModuleCache` (graph.ts), keyed by parse options and
   path, so a shared file is parsed once. Graphs must not change a `ModuleInfo`.
@@ -171,6 +187,15 @@ docs/limits.md its limits; read both first.
 - A new warning in graph.ts needs a rule in `RULES` (doctor.ts) and a row in
   the table of docs/adopting.md, step 3. A new option needs an entry in
   `OPTIONS` and in the `options` of each command that takes it.
+- A new framework is one file in `src/frameworks/`, added to
+  `FRAMEWORK_DEFINITIONS` and `DETECTION_ORDER` (before any framework it
+  builds on), plus the `framework` enum in `byakugan.schema.json` and
+  docs/configuration.md. A new add-on, such as a hosting platform or a plugin
+  that loads files by convention, goes into `addons.ts`. Either way, add paired
+  tests (test/frameworks.test.ts or a file of its own), rows in
+  `docs/examples/frameworks.md` (then `npm run site`), and a section in
+  docs/frameworks.md or a line in docs/how-it-works.md, step 1. graph.ts asks
+  the definition; it never compares `project.framework` with a name.
 - A new `byakugan.json` field goes into `Config` and `checkConfig`
   (project.ts), `byakugan.schema.json` and the table in
   docs/configuration.md. test/config-schema.test.ts fails when the schema or

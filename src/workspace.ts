@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
+import { DETECTION_ORDER } from './frameworks/index.ts';
 import { readText } from './fs.ts';
 import { DEPENDENCY_FIELDS } from './graph.ts';
 import { safeGlob } from './glob.ts';
@@ -38,7 +39,8 @@ export const workspacePatterns = (root: string): string[] => {
   return patterns.map(p => p.replace(/^\.\//, '').replace(/\/$/, ''));
 };
 
-const FRAMEWORK_CONFIG = /^((next|vite|react-router|remix|nuxt|svelte|astro)\.config\.[cm]?[jt]s|app\.json)$/;
+/** A config file that detects a framework, or Expo's `app.json`. */
+const FRAMEWORK_CONFIG = new RegExp(`^((${DETECTION_ORDER.flatMap(f => f.detect?.configs ?? []).join('|')})\\.config\\.[cm]?[jt]s|app\\.json)$`);
 
 const hasFrameworkConfig = (dir: string): boolean => {
   try {
