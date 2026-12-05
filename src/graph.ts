@@ -17,6 +17,7 @@ import {
   type PathKind,
   type Usage,
 } from './parse.ts';
+import { FRAMEWORK_DEFINITIONS, type FrameworkDefinition } from './frameworks/index.ts';
 import { tsconfigFiles, type Project } from './project.ts';
 import { findStyleFile, isInNodeModules, packageNameOf, Resolver, styleCandidates, type PackageInfo } from './resolve.ts';
 import { isTailwindRoot, runTailwind, tailwindFallbackFiles, type TailwindRequest, type TailwindResult } from './tailwind.ts';
@@ -437,9 +438,11 @@ export class UsageGraph {
 
   private cache?: ModuleCache;
   private cachePrefix: string;
+  private framework: FrameworkDefinition;
 
   constructor(project: Project, resolver?: Resolver, cache?: ModuleCache) {
     this.project = project;
+    this.framework = FRAMEWORK_DEFINITIONS[project.framework];
     this.parseOptions = project.parseOptions;
     this.cache = cache;
     // The same file parses differently under another app's JSX or `verbatimModuleSyntax` settings.
@@ -448,12 +451,12 @@ export class UsageGraph {
       resolver ??
       new Resolver({
         conditions: project.config.conditions,
-        reactServer: project.framework === 'next',
-        edge: [...(project.framework === 'next' ? (['edge-light'] as const) : []), ...(project.workers ? (['workerd'] as const) : [])],
+        reactServer: this.framework.reactServer === true,
+        edge: [...(this.framework.edge ?? []), ...(project.workers ? (['workerd'] as const) : [])],
         tsconfig: project.tsconfig,
         modularizeImports: project.config.modularizeImports,
         alias: project.aliases,
-        platforms: project.framework === 'react-native' ? ['ios', 'android', 'native', 'web'] : undefined,
+        platforms: this.framework.platforms,
       });
   }
 
@@ -490,7 +493,7 @@ export class UsageGraph {
    * entries and what they import, up to the first `'use client'` file.
    */
   private useClientReferences() {
-    if (this.project.framework !== 'next' || this.project.config.mode !== 'strict') return;
+    if (!this.framework.clientReferences || this.project.config.mode !== 'strict') return;
     const isClient = (file: string) => {
       const module = this.modules.get(file);
       return module?.kind === 'esm' && module.directives.includes('use client');
@@ -518,18 +521,7 @@ export class UsageGraph {
 
   /** Name globs of the environment variables whose values count: the ones the framework inlines, plus `env`. */
   envPatterns(): string[] {
-    const framework = this.project.framework;
-    const inlined =
-      framework === 'next'
-        ? ['NEXT_PUBLIC_*']
-        : framework === 'vite' || framework === 'react-router'
-          ? ['VITE_*']
-          : framework === 'sveltekit' || framework === 'astro'
-            ? ['PUBLIC_*']
-            : framework === 'react-native'
-              ? ['EXPO_PUBLIC_*']
-              : [];
-    return [...inlined, ...(this.project.config.env ?? [])];
+    return [...(this.framework.env ?? []), ...(this.project.config.env ?? [])];
   }
 
   /** Values of the environment variables live code reads, when `envPatterns` names them. */
@@ -602,9 +594,9 @@ export class UsageGraph {
     return this.virtual(specifier.replace(/^\.\//, ''));
   }
 
-  /** Next.js aliases these to its own compiled copies, so installing them is optional. */
-  private nextProvides(specifier: string): boolean {
-    return this.project.framework === 'next' && /^(server-only|client-only|styled-jsx)(\/|$)/.test(specifier);
+  /** Packages the framework aliases to its own compiled copies (Next.js `server-only`), so installing them is optional. */
+  private frameworkProvides(specifier: string): boolean {
+    return this.framework.provides?.test(specifier) === true;
   }
 
   /**
@@ -618,7 +610,7 @@ export class UsageGraph {
     if (/^[./#~$]/.test(s) || !/^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(\/.*)?$/i.test(s)) return true;
     // A tsconfig alias wins over Next.js's own copy, so a local `server-only` shim fails closed.
     if (this.project.pathTargets(s).length > 0) return true;
-    if (this.nextProvides(s)) return false;
+    if (this.frameworkProvides(s)) return false;
     const name = packageNameOf(s);
     for (let dir = dirname(u.from); ; dir = dirname(dir)) {
       const candidate = join(dir, 'node_modules', name);
@@ -822,12 +814,12 @@ export class UsageGraph {
 
   /** What to ask the Tailwind worker for `roots`, the same way for both sides of a comparison. */
   tailwindRequest(roots: string[], overrides?: Record<string, string | null>): TailwindRequest {
-    const { framework, config, repo } = this.project;
+    const { config, repo } = this.project;
     // `tailwindDir`: the stylesheets compile with another package's PostCSS and Tailwind configs, as
     // when Storybook in a host package builds the stories and stylesheets of other packages.
     const dir = config.tailwindDir ? resolve(this.project.dir, config.tailwindDir) : this.project.dir;
     // Vite runs postcss-import before the project's PostCSS plugins, so Tailwind sees `@import`s inlined.
-    const inlineImports = framework === 'vite' || framework === 'react-router';
+    const inlineImports = this.framework.inlinesCssImports === true;
     const nearest = config.postcssFromStylesheet === true ? { nearestPostcss: true, repo } : {};
     return { dir, roots, members: this.tailwindMembers, inlineImports, ...nearest, ...(overrides ? { overrides } : {}) };
   }
@@ -1120,7 +1112,7 @@ export class UsageGraph {
   private useImport(from: string, specifier: string, imported: string, type: boolean, via: string) {
     if (this.resolver.isBuiltin(specifier)) return;
     // SvelteKit inlines `import { PUBLIC_API } from '$env/static/public'` (and `/private`) at build time.
-    if (this.project.framework === 'sveltekit' && /^\$env\/static\/(public|private)$/.test(specifier)) {
+    if (this.framework.envModules?.test(specifier)) {
       if (!type && imported !== '*' && imported !== 'default' && !isInNodeModules(from)) {
         this.readEnv(imported, via);
         this.inlinedEnv.add(imported);
