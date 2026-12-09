@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writ
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareBuilds } from './compare.ts';
-import { affectedSinceCommit, affectedSinceManifest, createManifest, readManifest, type AffectedResult } from './affected.ts';
+import { affectedSinceCommit, affectedSinceManifest, affectedWithoutManifest, createManifest, readManifest, type AffectedResult } from './affected.ts';
 import { createExplain } from './explain.ts';
 import { UsageGraph, type ModuleCache } from './graph.ts';
 import { isConfigEntry, loadProject } from './project.ts';
@@ -141,9 +141,13 @@ const workspaceMain = (command: string, root: string, values: Values): number =>
         results.push({ app: path, affected: true, fingerprint: graph.fingerprint(), reason: '', warnings: graph.warnings });
         return;
       }
-      const result = values['base-manifest']
-        ? affectedSinceManifest(graph, readManifest(manifestFile(values['base-manifest'], path)))
-        : affectedSinceCommit(graph, values.base as string);
+      const baseDir = values['base-manifest'];
+      const baseFile = baseDir && manifestFile(baseDir, path);
+      const result = !baseDir || !baseFile
+        ? affectedSinceCommit(graph, values.base as string)
+        : existsSync(baseDir) && !existsSync(baseFile)
+          ? affectedWithoutManifest(graph)
+          : affectedSinceManifest(graph, readManifest(baseFile));
       if (values.explain) writeExplain(manifestFile(values.explain, path), graph, result);
       results.push({ app: path, affected: result.affected, fingerprint: result.fingerprint, reason: firstReason(result), warnings: result.warnings });
       if (values.verbose && !values.json) {
