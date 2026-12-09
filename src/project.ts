@@ -4,13 +4,16 @@ import { globSync } from 'tinyglobby';
 import { PLATFORM_ENTRIES, PLUGIN_ENTRIES, netlify, wrangler } from './frameworks/addons.ts';
 import { DETECTION_ORDER, FRAMEWORK_DEFINITIONS } from './frameworks/index.ts';
 import { modulesNamedInNextConfig, NEXT_CONFIG } from './frameworks/next.ts';
-import { arrayOption, both, CODE, CONFIG_EXT, isBuildOutput, type Framework } from './frameworks/types.ts';
+import { modulesNamedInNitroConfig, NITRO_CONFIG } from './frameworks/nuxt.ts';
+import { modulesNamedInViteConfig, VITE_CONFIG } from './frameworks/vite.ts';
+import { arrayOption, both, CODE, CONFIG_EXT, isBuildOutput, moduleAt, type Framework } from './frameworks/types.ts';
 import { isFile, readJson, readText, stripBlocks } from './fs.ts';
 import { gitRoot, trackedLinks } from './git.ts';
 import { OS_FILES, safeGlob } from './glob.ts';
 import { parseJsonc } from './jsonc.ts';
 import type { ParseOptions } from './parse.ts';
-import type { ModularizeRule } from './resolve.ts';
+import { isInNodeModules, Resolver, type ModularizeRule } from './resolve.ts';
+import { bunPreloads } from './bunfig.ts';
 
 export type { Framework } from './frameworks/types.ts';
 
@@ -128,7 +131,7 @@ const IGNORE = [
   '**/coverage/**',
 ];
 
-const TOOL_CONFIGS = [`postcss.config.${CONFIG_EXT}`, `tailwind.config.${CONFIG_EXT}`, `babel.config.${CONFIG_EXT}`];
+const TOOL_CONFIGS = [`postcss.config.${CONFIG_EXT}`, `tailwind.config.${CONFIG_EXT}`, `babel.config.${CONFIG_EXT}`, `nitro.config.${CONFIG_EXT}`];
 
 /** Build settings that are not code. Next.js looks them up in parent directories too. */
 const TOOL_FILES = [
@@ -178,9 +181,14 @@ const NAMES_FILES = /(^|[\\/])routes\.[cm]?[jt]s$/;
 const filesNamedIn = (files: string[], dir: string, named: string[]): string[] => {
   const out: string[] = [];
   for (const file of files) {
-    if (!CONFIG_FILE.test(file) && !NAMES_FILES.test(file)) continue;
+    const nitro = NITRO_CONFIG.test(file);
+    if (!CONFIG_FILE.test(file) && !NAMES_FILES.test(file) && !nitro) continue;
     const text = readText(file);
     if (text === undefined) continue;
+    if (nitro) {
+      out.push(...modulesNamedInNitroConfig(text, dir, named));
+      continue;
+    }
     for (const match of text.matchAll(/['"`]([^'"`\s*?:<>|{}$]+\.[A-Za-z0-9]{1,6})['"`]/g)) {
       const path = match[1];
       const target = path.startsWith('/') ? join(dir, path) : resolve(dirname(file), path);
@@ -188,6 +196,39 @@ const filesNamedIn = (files: string[], dir: string, named: string[]): string[] =
       if (target !== file && !target.includes('/node_modules/') && !isBuildOutput(relative(dir, target)) && isFile(target)) out.push(target);
     }
     if (NEXT_CONFIG.test(file)) out.push(...modulesNamedInNextConfig(file, text, dir, named));
+    if (VITE_CONFIG.test(file)) out.push(...modulesNamedInViteConfig(text, dir, named));
+  }
+  return out;
+};
+
+/**
+ * Bun's `bunfig.toml` in the app directory and the directories above it up to the workspace
+ * root. `bun run` loads its top-level `preload` and `[serve.static] plugins` before the app, so
+ * those files are entries and a package among them is tracked by version. A bunfig that does not
+ * parse, or a preload that does not resolve, adds nothing: Bun refuses to start then, and the
+ * bunfig is an input, so editing it counts anyway.
+ */
+const bunRunSetup = (dir: string, root: string) => {
+  const out = { configs: [] as string[], entries: [] as string[], named: [] as string[], packages: [] as string[] };
+  let resolver: Resolver | undefined;
+  for (const current of ancestors(dir, root)) {
+    const config = join(current, 'bunfig.toml');
+    out.named.push(config);
+    const text = isFile(config) ? readText(config) : undefined;
+    if (text === undefined) continue;
+    out.configs.push(config);
+    const read = bunPreloads(text);
+    if ('error' in read) continue;
+    for (const specifier of read.run) {
+      // Bun also takes `setup.ts` as a path next to the bunfig.
+      const file = moduleAt(resolve(current, specifier), dir, out.named);
+      if (file) out.entries.push(file);
+      if (file || /^[./]/.test(specifier)) continue;
+      resolver ??= new Resolver();
+      const found = resolver.resolve(specifier, config);
+      if (found.some(isInNodeModules)) out.packages.push(specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/'));
+      out.entries.push(...found.filter(f => !isInNodeModules(f)));
+    }
   }
   return out;
 };
@@ -470,10 +511,11 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
   entryPatterns.push(...PLATFORM_ENTRIES, ...Object.entries(PLUGIN_ENTRIES).flatMap(([pkg, patterns]) => (pkg in deps ? patterns : [])));
   const workers = wrangler(dir);
   const functions = netlify(dir, patterns => glob(dir, patterns, repo ?? root));
-  entryPatterns.push(...functions.patterns);
+  entryPatterns.push(...functions.patterns, ...workers.patterns);
   for (const file of glob(dir, [...entryPatterns, ...(config.entry ?? [])], repo ?? root)) entries.push(file);
-  entries.push(...workers.entries, ...functions.entries);
-  const namedFiles = [...workers.named];
+  const bun = bunRunSetup(dir, root);
+  entries.push(...workers.entries, ...functions.entries, ...bun.entries);
+  const namedFiles = [...workers.named, ...bun.named];
   const tsconfig = readTsconfig(configFileOf(dir) ?? join(dir, 'tsconfig.json'), repo ?? root);
   namedFiles.push(...tsconfig.missing);
   entries.push(...filesNamedIn(entries, dir, namedFiles));
@@ -483,7 +525,7 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
   // Build settings Next.js, PostCSS and Babel find by walking up from the app, within the repository.
   const top = repo ?? root;
   const parentTools = dir === top || !dir.startsWith(top + sep) ? [] : ancestors(dirname(dir), top).flatMap(d => topLevel(d, [...TOOL_FILES, ...TOOL_CONFIGS]));
-  const inputs = [...glob(dir, inputPatterns, top, INPUT_IGNORE), ...tsconfig.files, ...parentTools];
+  const inputs = [...glob(dir, inputPatterns, top, INPUT_IGNORE), ...tsconfig.files, ...parentTools, ...bun.configs];
   const implicit = BROWSER_DATA_USERS.some(p => p in deps) ? BROWSER_DATA : [];
   packages.push(...TOOL_PACKAGES, ...packagesNamedIn([...entries, ...inputs], Object.keys(deps)));
   // Tailwind reads the code without an import from it, in any framework.
@@ -534,7 +576,7 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
     entryPatterns: [...entryPatterns, ...(config.entry ?? []), ...functions.deleted],
     namedFiles: [...new Set(namedFiles)].sort(),
     packages: [
-      ...new Set([...packages.filter(p => p in deps), ...implicit.filter(p => installed(dir, p)), ...(config.packages ?? [])]),
+      ...new Set([...packages.filter(p => p in deps), ...implicit.filter(p => installed(dir, p)), ...bun.packages, ...(config.packages ?? [])]),
     ].sort(),
     jsxImportSource,
     manifest,

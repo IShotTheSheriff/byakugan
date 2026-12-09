@@ -20,7 +20,8 @@
    - SvelteKit: `src/routes/**`, `src/hooks.*`, `src/params`, the service
      worker, `svelte.config.js` and `vite.config.*`. `src/app.html` and
      `static/**` are inputs.
-   - Astro: `src/pages/**`, the middleware, the content collection config and
+   - Astro: `src/pages/**`, the middleware, the content collection configs
+     (`src/content.config.*` and the live `src/live.config.*`) and
      `astro.config.*`. `src/content/**` and `public/**` are inputs.
    - React Native and Expo: every file under `app/` with Expo Router, then
      `index.*`, `App.*`, `app.config.*` and `metro.config.*`. An import counts
@@ -30,10 +31,13 @@
    - Anything else: `package.json` fields, then `{index,main,server,app}.*` in
      the root or in `src/`.
 
-   Every project also gets `main` from `wrangler.{toml,json,jsonc}`, Vercel
-   `api/**`, Netlify functions (with the directories `netlify.toml` names) and
-   `netlify/server/index.*`, files a config names in a string (Vite inputs
-   such as `/app/client.ts`, Next.js `cacheHandlers` paths with or without an
+   Every project also gets `main` from `wrangler.{toml,json,jsonc}`, Cloudflare
+   Pages `functions/**` when the wrangler config sets `pages_build_output_dir`
+   or has no `main`, Vercel `api/**`, Netlify functions (with the directories
+   `netlify.toml` names) and `netlify/server/index.*`, the `preload` files of
+   `bunfig.toml` outside `[test]`, files a config names in a string (Vite
+   inputs such as `/app/client.ts`, Vite `build.ssr`, Next.js `cacheHandlers`
+   paths, Nuxt and Nitro server handlers and plugins, with or without an
    extension), and the `entry` globs from `byakugan.json`.
 2. **Fragments.** [oxc-parser][oxc] splits each reached module into fragments:
    top-level declarations, import bindings, export specifiers, `export *` lines,

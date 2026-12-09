@@ -247,3 +247,188 @@ describe('Netlify functions', () => {
     assert.equal(since(dir).affected, true);
   });
 });
+
+const since = (dir: string) => affected({ cwd: dir, base: 'main' });
+const touch = (dir: string, path: string) => edit(dir, path, s => `${s}console.log('changed');\n`);
+
+// Knip 6.52.0 (#2517) reads Cloudflare Pages functions/.
+describe('Cloudflare Pages functions', () => {
+  const pages = (config: Record<string, string>) =>
+    app(
+      {
+        'package.json': { name: 'pages', private: true, type: 'module', devDependencies: { wrangler: '4.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        ...config,
+        'public/index.html': '<p>hi</p>\n',
+        'functions/api/hello.ts': "import { greet } from '../../lib/greet';\nexport const onRequest = () => new Response(greet());\n",
+        'functions/_middleware.ts': 'export const onRequest = (c: any) => c.next();\n',
+        'lib/greet.ts': "export const greet = () => 'hello';\n",
+        'lib/spare.ts': "export const spare = () => 'spare';\n",
+      },
+      { repo: true }
+    );
+  const configs = {
+    'wrangler.jsonc': { 'wrangler.jsonc': '{ "name": "pages", "pages_build_output_dir": "./public" }\n' },
+    'wrangler.toml': { 'wrangler.toml': 'name = "pages"\npages_build_output_dir = "./public"\n' },
+    'no main': { 'wrangler.json': '{ "name": "pages", "compatibility_date": "2026-01-01" }\n' },
+  };
+
+  for (const [name, config] of Object.entries(configs)) {
+    test(`a function, the middleware and what they import count (${name})`, () => {
+      for (const path of ['functions/api/hello.ts', 'functions/_middleware.ts', 'lib/greet.ts']) {
+        const dir = pages(config);
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+    });
+  }
+
+  test('a file nothing imports does not count', () => {
+    const dir = pages(configs['wrangler.jsonc']);
+    touch(dir, 'lib/spare.ts');
+    assert.equal(since(dir).affected, false);
+  });
+
+  test('deleting a function is affected', () => {
+    const dir = pages(configs['wrangler.toml']);
+    move(dir, 'functions/api/hello.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('in a Worker with main, functions/ does not count', () => {
+    const dir = pages({ 'wrangler.jsonc': '{ "name": "w", "main": "src/index.ts" }\n', 'src/index.ts': 'export default { fetch: () => new Response("w") };\n' });
+    touch(dir, 'functions/api/hello.ts');
+    assert.equal(since(dir).affected, false);
+  });
+});
+
+// Knip 6.52.0 (#2531) reads Astro's src/live.config.ts.
+describe('Astro live content config', () => {
+  const site = () =>
+    app(
+      {
+        'package.json': { name: 'site', private: true, type: 'module', dependencies: { astro: '5.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'astro.config.mjs': 'export default {};\n',
+        'src/pages/index.astro': '<p>hi</p>\n',
+        'src/live.config.ts': "export const collections = { posts: 'live' };\n",
+        'src/live.ts': "export const live = 'not a config';\n",
+        'live.config.ts': "export const collections = { posts: 'root' };\n",
+      },
+      { repo: true }
+    );
+
+  test('src/live.config.ts counts', () => {
+    const dir = site();
+    touch(dir, 'src/live.config.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('src/live.ts and a live.config.ts outside src/ do not count', () => {
+    for (const path of ['src/live.ts', 'live.config.ts']) {
+      const dir = site();
+      touch(dir, path);
+      assert.equal(since(dir).affected, false, path);
+    }
+  });
+});
+
+// Knip 6.54.0 (#2553, #2556) reads Nuxt serverHandlers and Nitro handlers, plugins and errorHandler.
+describe('Nuxt and Nitro handlers named in the config', () => {
+  const shop = (config: string, file = 'nuxt.config.ts') =>
+    app(
+      {
+        'package.json': { name: 'shop', private: true, type: 'module', dependencies: { nuxt: '4.0.0', vue: '3.5.0' } },
+        '.gitignore': 'node_modules/\n',
+        [file]: config,
+        'app/app.vue': '<template><NuxtPage /></template>\n',
+        'handlers/hello.ts': "import { reply } from './reply';\nexport default defineEventHandler(() => reply());\n",
+        'handlers/reply.ts': "export const reply = () => 'hi';\n",
+        'handlers/spare.ts': "export default defineEventHandler(() => 'spare');\n",
+        'app/handlers/app-hello.ts': "export default defineEventHandler(() => 'app');\n",
+        'lib/nitro-plugin.ts': 'export default () => {};\n',
+        'lib/error.ts': 'export default () => {};\n',
+      },
+      { repo: true }
+    );
+  const cases: Array<[string, string, string]> = [
+    ['serverHandlers with ~~', "export default defineNuxtConfig({ serverHandlers: [{ route: '/hello', handler: '~~/handlers/hello' }] });\n", 'handlers/hello.ts'],
+    ['serverHandlers with ~ (app/)', "export default defineNuxtConfig({ serverHandlers: [{ route: '/a', handler: '~/handlers/app-hello' }] });\n", 'app/handlers/app-hello.ts'],
+    ['nitro.handlers, plain path', "export default defineNuxtConfig({ nitro: { handlers: [{ route: '/hello', handler: 'handlers/hello.ts' }] } });\n", 'handlers/hello.ts'],
+    ['nitro.plugins', "export default defineNuxtConfig({ nitro: { plugins: ['~~/lib/nitro-plugin'] } });\n", 'lib/nitro-plugin.ts'],
+    ['nitro.errorHandler', "export default defineNuxtConfig({ nitro: { errorHandler: './lib/error' } });\n", 'lib/error.ts'],
+  ];
+
+  for (const [name, config, path] of cases) {
+    test(`a module the config names counts: ${name}`, () => {
+      const dir = shop(config);
+      touch(dir, path);
+      assert.equal(since(dir).affected, true);
+    });
+  }
+
+  test('what a handler imports counts, deleting the handler counts', () => {
+    const config = cases[0][1];
+    let dir = shop(config);
+    touch(dir, 'handlers/reply.ts');
+    assert.equal(since(dir).affected, true);
+    dir = shop(config);
+    move(dir, 'handlers/hello.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('nitro.config.ts names handlers too', () => {
+    const dir = shop("export default defineNitroConfig({ handlers: [{ route: '/hello', handler: '~/handlers/hello' }] });\n", 'nitro.config.ts');
+    touch(dir, 'handlers/hello.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('a handler in the same directory that the config does not name does not count', () => {
+    const dir = shop(cases[0][1]);
+    touch(dir, 'handlers/spare.ts');
+    assert.equal(since(dir).affected, false);
+  });
+});
+
+// Knip 6.52.0 (#2518) reads Vite build.ssr.
+describe('Vite build.ssr', () => {
+  const ssr = (config: string, extra: Record<string, string> = {}) =>
+    app(
+      {
+        'package.json': { name: 'ssr', private: true, type: 'module', devDependencies: { vite: '7.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'index.html': '<script type="module" src="/src/main.ts"></script>\n',
+        'vite.config.ts': config,
+        'src/main.ts': "console.log('client');\n",
+        'src/entry-server.ts': "import { render } from './render';\nexport { render };\n",
+        'src/render.ts': "export const render = () => '<p>hi</p>';\n",
+        ...extra,
+      },
+      { repo: true }
+    );
+
+  for (const value of ['src/entry-server', './src/entry-server', '/src/entry-server', 'src/entry-server.ts']) {
+    test(`the SSR entry counts: ssr: '${value}'`, () => {
+      for (const path of ['src/entry-server.ts', 'src/render.ts']) {
+        const dir = ssr(`export default { build: { ssr: '${value}' } };\n`);
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+    });
+  }
+
+  test('deleting the SSR entry is affected', () => {
+    const dir = ssr("export default { build: { ssr: 'src/entry-server' } };\n");
+    move(dir, 'src/entry-server.ts');
+    assert.equal(since(dir).affected, true);
+  });
+
+  test('the same string in app code, or no ssr option, does not make the file an entry', () => {
+    let dir = ssr('export default {};\n', { 'src/main.ts': "const entry = 'src/entry-server';\nconsole.log(entry);\n" });
+    touch(dir, 'src/entry-server.ts');
+    assert.equal(since(dir).affected, false);
+    dir = ssr('export default { build: { ssr: true } };\n');
+    touch(dir, 'src/entry-server.ts');
+    assert.equal(since(dir).affected, false);
+  });
+});

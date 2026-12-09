@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { affectedSinceCommit, createManifest } from '../src/affected.ts';
@@ -123,18 +123,23 @@ describe('affected --each without bunfig.toml', () => {
 
 describe('bunPreloads', () => {
   test('reads the string and the list form, top-level and under [test]', () => {
-    assert.deepEqual(bunPreloads('preload = "./a.ts"\n[test]\npreload = ["./b.ts", \'./c.ts\']\n'), { preload: ['./a.ts', './b.ts', './c.ts'] });
+    assert.deepEqual(bunPreloads('preload = "./a.ts"\n[test]\npreload = ["./b.ts", \'./c.ts\']\n'), { preload: ['./a.ts', './b.ts', './c.ts'], run: ['./a.ts'] });
   });
 
   test('reads dotted keys, inline tables, quoted keys and escapes', () => {
-    assert.deepEqual(bunPreloads('test.preload = "./a.ts"\n'), { preload: ['./a.ts'] });
-    assert.deepEqual(bunPreloads('test = { preload = ["./b.ts"] }\n'), { preload: ['./b.ts'] });
-    assert.deepEqual(bunPreloads('[test]\n"preload" = "./\\u0063.ts"\n'), { preload: ['./c.ts'] });
+    assert.deepEqual(bunPreloads('test.preload = "./a.ts"\n'), { preload: ['./a.ts'], run: [] });
+    assert.deepEqual(bunPreloads('test = { preload = ["./b.ts"] }\n'), { preload: ['./b.ts'], run: [] });
+    assert.deepEqual(bunPreloads('[test]\n"preload" = "./\\u0063.ts"\n'), { preload: ['./c.ts'], run: [] });
+  });
+
+  test('bun run loads preload outside [test] and [serve.static] plugins', () => {
+    assert.deepEqual(bunPreloads('[serve.static]\nplugins = ["./tailwind-plugin.ts"]\n[test]\npreload = "./t.ts"\n'), { preload: ['./t.ts'], run: ['./tailwind-plugin.ts'] });
+    assert.deepEqual(bunPreloads('[run]\npreload = "./r.ts"\n[install]\nplugins = ["x"]\n'), { preload: ['./r.ts'], run: ['./r.ts'] });
   });
 
   test('skips other keys, comments, numbers, dates and multi-line strings', () => {
     const text = '# preload = "./no.ts"\nlogLevel = "debug" # preload\n[install]\nexact = true\nwhen = 1979-05-27 07:32:00Z\nnote = """\npreload = "./no.ts"\n"""\n[test]\ncoverage = false\ntimeout = 5_000\npreload = [\n  # "./no.ts",\n  "./yes.ts",\n]\n';
-    assert.deepEqual(bunPreloads(text), { preload: ['./yes.ts'] });
+    assert.deepEqual(bunPreloads(text), { preload: ['./yes.ts'], run: [] });
   });
 
   test('a file it cannot read is an error, never an empty list', () => {
@@ -144,7 +149,58 @@ describe('bunPreloads', () => {
   });
 
   test('no preload key is an empty list', () => {
-    assert.deepEqual(bunPreloads('[test]\ncoverage = true\n'), { preload: [] });
-    assert.deepEqual(bunPreloads(''), { preload: [] });
+    assert.deepEqual(bunPreloads('[test]\ncoverage = true\n'), { preload: [], run: [] });
+    assert.deepEqual(bunPreloads(''), { preload: [], run: [] });
+  });
+});
+
+// Knip 6.54.0 (#2566): `bun run` loads the top-level preload of bunfig.toml before the app.
+describe('bunfig.toml preload for the app', () => {
+  const api = (bunfig: string | null, extra: Files = {}) =>
+    app(
+      {
+        'package.json': { name: 'api', private: true, type: 'module', dependencies: { hono: '4.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        ...(bunfig === null ? {} : { 'bunfig.toml': bunfig }),
+        'src/index.ts': "export default { fetch: () => new Response('api') };\n",
+        'src/setup.ts': "import { level } from './log-level';\n(globalThis as any).level = level;\n",
+        'src/log-level.ts': "export const level = 'info';\n",
+        'src/test-setup.ts': "(globalThis as any).testing = true;\n",
+        ...extra,
+      },
+      { repo: true }
+    );
+  const since = (dir: string) => affectedSinceCommit(new UsageGraph(loadProject({ cwd: dir })).build(), 'main');
+  const touch = (dir: string, path: string) => apply(dir, { [path]: `${readFileSync(join(dir, path), 'utf8')}console.log('changed');\n` });
+
+  for (const bunfig of ['preload = ["./src/setup.ts"]\n', 'preload = "src/setup"\n', '[serve.static]\nplugins = ["./src/setup.ts"]\n']) {
+    test(`a preload file and what it imports count: ${JSON.stringify(bunfig)}`, () => {
+      for (const path of ['src/setup.ts', 'src/log-level.ts']) {
+        const dir = api(bunfig);
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+    });
+  }
+
+  test('editing or deleting bunfig.toml is affected, deleting the preload file too', () => {
+    const cases: Array<Record<string, string | null>> = [{ 'bunfig.toml': 'preload = []\n' }, { 'bunfig.toml': null }, { 'src/setup.ts': null }];
+    for (const edits of cases) {
+      const dir = api('preload = ["./src/setup.ts"]\n');
+      apply(dir, edits);
+      assert.equal(since(dir).affected, true, JSON.stringify(edits));
+    }
+  });
+
+  test('a file only [test] preload names does not count for the app', () => {
+    const dir = api('[test]\npreload = ["./src/test-setup.ts"]\n');
+    touch(dir, 'src/test-setup.ts');
+    assert.equal(since(dir).affected, false);
+  });
+
+  test('without bunfig.toml the preload file does not count', () => {
+    const dir = api(null);
+    touch(dir, 'src/setup.ts');
+    assert.equal(since(dir).affected, false);
   });
 });
