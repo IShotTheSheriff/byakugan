@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { analyze } from '../src/index.ts';
@@ -457,5 +457,37 @@ describe('cli parser transfer', () => {
       const files = name === 'monorepo' ? ['apps__web.json'] : [''];
       for (const file of files) assert.equal(readFileSync(join(dir, 'raw', file), 'utf8'), readFileSync(join(dir, 'json', file), 'utf8'));
     }
+  });
+});
+
+describe('cli --workspace --base-manifest', () => {
+  const twoApps = () => {
+    const dir = fixture('monorepo');
+    mkdirSync(join(dir, 'node_modules/@acme'), { recursive: true });
+    symlinkSync('../../packages/ui', join(dir, 'node_modules/@acme/ui'));
+    write(dir, 'apps/docs/package.json', JSON.stringify({ name: 'docs', private: true, type: 'module' }));
+    write(dir, 'apps/docs/src/index.ts', "export const title = 'docs';\n");
+    initRepo(dir);
+    return dir;
+  };
+
+  test('an app with no manifest in the base directory is new, not an error', () => {
+    const dir = twoApps();
+    const manifests = join(dir, 'manifests');
+    assert.equal(run(['hash', '--workspace', '--manifest', manifests, '-C', dir]).code, 0);
+    rmSync(join(manifests, 'apps__docs.json'));
+    const { code, stdout } = run(['affected', '--workspace', '--base-manifest', manifests, '--json', '-C', dir]);
+    assert.equal(code, 0);
+    const docs = JSON.parse(stdout).apps.find((a: { app: string }) => a.app === 'apps/docs');
+    assert.equal(docs.affected, true);
+    assert.equal(docs.error, undefined);
+    assert.match(docs.reason, /missing at the base/);
+  });
+
+  test('a base manifest directory that does not exist is an error for every app', () => {
+    const dir = twoApps();
+    const { stdout } = run(['affected', '--workspace', '--base-manifest', join(dir, 'nowhere'), '-C', dir]);
+    assert.match(stdout, /apps\/docs\s+affected\s+error: ENOENT/);
+    assert.match(stdout, /apps\/web\s+affected\s+error: ENOENT/);
   });
 });

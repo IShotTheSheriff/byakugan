@@ -121,6 +121,15 @@ const unresolvedReasons = (graph: UsageGraph): AffectedReason[] =>
       chain: [],
     }));
 
+/** A workspace app with no manifest in the base directory did not exist at the base, so all of it is new. */
+export const affectedWithoutManifest = (graph: UsageGraph): AffectedResult => ({
+  affected: true,
+  fingerprint: graph.fingerprint(),
+  reasons: [{ kind: 'manifest', key: 'manifest', detail: 'missing at the base, so the app is new since then', chain: [] }],
+  ignored: [],
+  warnings: [...graph.warnings],
+});
+
 /** Exact comparison, node_modules included: both sides were hashed from installed code. */
 export const affectedSinceManifest = (graph: UsageGraph, base: Manifest): AffectedResult => {
   const mismatch = manifestMismatch(graph, base);

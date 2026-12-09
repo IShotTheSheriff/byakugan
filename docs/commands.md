@@ -236,7 +236,9 @@ API whose types the web app imports (Hono RPC) is a dependency of the web app,
 so give it a `byakugan.json` to get a verdict. An app whose graph fails, for
 example over an invalid `byakugan.json`, counts as affected. With
 `--workspace`, `--manifest` and `--base-manifest` name directories that hold
-one manifest per app. A file that several apps reach is parsed once per run.
+one manifest per app. An app with no manifest in an existing base directory,
+such as a package added since the base, counts as affected and new, not as an
+error. A file that several apps reach is parsed once per run.
 On a synthetic workspace of 8 apps over one 6,000-module package, that took a
 run from 34 s to 8 s. A stylesheet that several apps compile with the same
 Tailwind configs, such as packages whose Storybook builds in one host package
