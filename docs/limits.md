@@ -130,10 +130,13 @@ A `bunfig.toml` in a directory that holds no matched file, Bun's global
 config (`~/.bunfig.toml`), `--preload` and `--config` on the command line are
 not read. Add such files to `inputs` in `byakugan.json`.
 
-The app verdict, without `--each`, ignores `bunfig.toml`. A top-level
-`preload` also runs before `bun run`, so an app that runs its source under
-Bun, rather than a bundle, changes when the preload does. List `bunfig.toml`
-under `inputs` and the preload file under `entry` for such an app.
+The app verdict, without `--each`, reads the `bunfig.toml` in the app
+directory and in every directory above it up to the workspace root. Each one
+is an input, and the files its top-level `preload` and `[serve.static] plugins`
+name are entries, since `bun run` loads them before the app. `[test] preload`
+does not count for the app. A `bunfig.toml` that does not parse, or a preload
+that does not resolve, adds no entry: Bun refuses to start then, and editing
+the file counts anyway, since it is an input.
 
 ## Security
 

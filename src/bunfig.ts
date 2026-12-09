@@ -13,20 +13,28 @@ class TomlError extends Error {}
 type Value = string | Value[] | { [key: string]: Value } | null;
 
 /**
- * Every string under a key named `preload`, at any table, dotted key or inline table. Collecting
- * from tables Bun ignores only adds entries, so it can only over-approximate.
+ * `preload`: every string under a key named `preload`, at any table, dotted key or inline table,
+ * which `bun test` may load. `run`: the ones outside `[test]`, plus `[serve.static] plugins`,
+ * which `bun run` loads. Collecting from tables Bun ignores only adds entries, so it can only
+ * over-approximate.
  */
-export const bunPreloads = (text: string): { preload: string[] } | { error: string } => {
+export const bunPreloads = (text: string): { preload: string[]; run: string[] } | { error: string } => {
   if (text.length > MAX_SIZE) return { error: `larger than ${MAX_SIZE} bytes` };
   try {
     const preload: string[] = [];
+    const run: string[] = [];
     new Reader(text, (path, value) => {
-      if (path[path.length - 1] !== 'preload') return;
-      if (typeof value === 'string') preload.push(value);
-      else if (Array.isArray(value) && value.every(v => typeof v === 'string')) preload.push(...(value as string[]));
+      const last = path[path.length - 1];
+      const plugins = last === 'plugins' && path.length === 3 && path[0] === 'serve' && path[1] === 'static';
+      if (last !== 'preload' && !plugins) return;
+      let strings: string[];
+      if (typeof value === 'string') strings = [value];
+      else if (Array.isArray(value) && value.every(v => typeof v === 'string')) strings = value as string[];
       else throw new TomlError(`${path.join('.')} is not a string or a list of strings`);
+      if (!plugins) preload.push(...strings);
+      if (plugins || path[0] !== 'test') run.push(...strings);
     }).document();
-    return { preload };
+    return { preload, run };
   } catch (error) {
     if (error instanceof TomlError) return { error: error.message };
     throw error;

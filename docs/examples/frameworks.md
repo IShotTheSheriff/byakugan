@@ -180,6 +180,20 @@ export const footer = 'Bye';
 
 </details>
 
+## Vite `build.ssr`
+
+`build.ssr` in `vite.config.ts` names the server entry, relative to the project root and with the extension optional.
+
+```ts
+// vite.config.ts
+export default { build: { ssr: 'src/entry-server' } };
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `src/entry-server.ts`, or `src/render.ts`, which it imports [frameworks.test.ts:411](../../test/frameworks.test.ts#L411) | The same string in app code, or `ssr: true`: edit `src/entry-server.ts` [frameworks.test.ts:426](../../test/frameworks.test.ts#L426) |
+| Delete `src/entry-server.ts` [frameworks.test.ts:420](../../test/frameworks.test.ts#L420) | |
+
 ## Hono on Cloudflare Workers
 
 The `main` field of the wrangler config is the entry, and the config and the `assets.directory` it names are inputs. byakugan tracks the `wrangler` version, since wrangler bundles the worker.
@@ -203,6 +217,20 @@ The `main` field of the wrangler config is the entry, and the config and the `as
 
 </details>
 
+## Cloudflare Pages Functions
+
+A Pages project, one whose wrangler config sets `pages_build_output_dir` or has no `main`, routes requests to the files under `functions/`, so each of them is an entry, `_middleware.ts` included. The output directory is an input unless it is build output.
+
+```jsonc
+// wrangler.jsonc
+{ "name": "pages", "pages_build_output_dir": "./public" }
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `functions/api/hello.ts`, `functions/_middleware.ts` or `lib/greet.ts`, which the function imports [frameworks.test.ts:277](../../test/frameworks.test.ts#L277) | Edit `lib/spare.ts`, which nothing imports [frameworks.test.ts:286](../../test/frameworks.test.ts#L286) |
+| Delete `functions/api/hello.ts` [frameworks.test.ts:292](../../test/frameworks.test.ts#L292) | A Worker with `main`: edit `functions/api/hello.ts` [frameworks.test.ts:298](../../test/frameworks.test.ts#L298) |
+
 ## Hono on Node.js
 
 When `package.json` names no entry, byakugan takes `src/index.ts`, `src/server.ts` or `src/app.ts`. `serveStatic` puts its `root` directory and its `path` file in the graph.
@@ -220,6 +248,23 @@ export const app = new Hono()
 | Load the project | `src/server.ts` is the entry | [hono.test.ts:73](../../test/hono.test.ts#L73) |
 | Build the graph | `public/site.css` and `assets/favicon.ico` are live, `assets/other.ico` is not | [hono.test.ts:78](../../test/hono.test.ts#L78) |
 | Add `public/robots.txt` | affected | [hono.test.ts:78](../../test/hono.test.ts#L78) |
+
+## Bun `preload` before `bun run`
+
+`bun run` loads the files that the top-level `preload` and `[serve.static] plugins` of `bunfig.toml` name before the app, so they are entries. byakugan reads the `bunfig.toml` in the app directory and in every directory above it up to the workspace root, and each one is an input.
+
+```toml
+# bunfig.toml
+preload = ["./src/setup.ts"]
+
+[test]
+preload = ["./src/test-setup.ts"]
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `src/setup.ts`, or `src/log-level.ts`, which it imports [bunfig.test.ts:177](../../test/bunfig.test.ts#L177) | Edit `src/test-setup.ts`, which only `[test] preload` names [bunfig.test.ts:195](../../test/bunfig.test.ts#L195) |
+| Edit or delete `bunfig.toml`, or delete `src/setup.ts` [bunfig.test.ts:186](../../test/bunfig.test.ts#L186) | No `bunfig.toml`: edit `src/setup.ts` [bunfig.test.ts:201](../../test/bunfig.test.ts#L201) |
 
 ## HonoX and `import.meta.glob`
 
@@ -351,6 +396,35 @@ import { useCart } from '#imports';
 
 `components/Card.vue` counts with no page rendering it, because Nuxt imports components for you. [limits.md](../limits.md) lists this under single-file components, and each case runs twice, with `srcDir` set to `.` and to `app/`.
 
+## Server handlers `nuxt.config` and `nitro.config` name
+
+Nuxt `serverHandlers` and Nitro `handlers`, `plugins` and `errorHandler` (in `nitro.config.ts`, or under `nitro` in `nuxt.config.ts`) load a module by path, often outside `server/`, through `~`, `~~`, `@`, `@@` or `#server`, and without an extension. Such a module is an entry.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  serverHandlers: [{ route: '/hello', handler: '~~/handlers/hello' }],
+});
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `handlers/hello.ts` [frameworks.test.ts:363](../../test/frameworks.test.ts#L363) | Edit `handlers/spare.ts`, which the config does not name [frameworks.test.ts:386](../../test/frameworks.test.ts#L386) |
+| Edit `handlers/reply.ts`, which the handler imports, or delete the handler [frameworks.test.ts:370](../../test/frameworks.test.ts#L370) | |
+
+<details>
+<summary>5 more cases</summary>
+
+| Setup | Change | Result | Test |
+| --- | --- | --- | --- |
+| `handler: '~/handlers/app-hello'` in a Nuxt 4 app | Edit `app/handlers/app-hello.ts` | affected | [frameworks.test.ts:363](../../test/frameworks.test.ts#L363) |
+| `nitro: { handlers: [{ handler: 'handlers/hello.ts' }] }` | Edit `handlers/hello.ts` | affected | [frameworks.test.ts:363](../../test/frameworks.test.ts#L363) |
+| `nitro: { plugins: ['~~/lib/nitro-plugin'] }` | Edit `lib/nitro-plugin.ts` | affected | [frameworks.test.ts:363](../../test/frameworks.test.ts#L363) |
+| `nitro: { errorHandler: './lib/error' }` | Edit `lib/error.ts` | affected | [frameworks.test.ts:363](../../test/frameworks.test.ts#L363) |
+| `handlers` with `~/handlers/hello` in `nitro.config.ts` | Edit `handlers/hello.ts` | affected | [frameworks.test.ts:380](../../test/frameworks.test.ts#L380) |
+
+</details>
+
 ## Astro
 
 Files under `src/pages/` are entries, and a page's frontmatter imports keep per-export precision. Content files under `src/content/` count too.
@@ -367,6 +441,14 @@ import { title } from '../lib/site';
 | Change | Result | Test |
 | --- | --- | --- |
 | Build the graph | `pages/index.astro`, `layouts/Layout.astro`, `lib/site.ts#title` and `src/content/posts/a.md` are live. `components/Unused.astro` and `lib/site.ts#unused` are not | [frameworks.test.ts:126](../../test/frameworks.test.ts#L126) |
+
+## Astro live content config
+
+Astro loads `src/live.config.ts` for live content collections, as it loads `src/content.config.ts`, so it is an entry.
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `src/live.config.ts` [frameworks.test.ts:321](../../test/frameworks.test.ts#L321) | Edit `src/live.ts` or `live.config.ts` outside `src/` [frameworks.test.ts:327](../../test/frameworks.test.ts#L327) |
 
 ## React Router and Remix
 

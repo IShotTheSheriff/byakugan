@@ -1,3 +1,5 @@
+import { relative } from 'node:path';
+import { isFile } from '../fs.ts';
 import type { Config } from '../project.ts';
 
 export type Framework = 'next' | 'vite' | 'react-router' | 'nuxt' | 'sveltekit' | 'astro' | 'react-native' | 'none';
@@ -10,6 +12,20 @@ export const COMPONENT_CODE = '{vue,svelte,astro,js,jsx,ts,tsx,mjs,cjs,mts,cts}'
 export const both = (pattern: string) => [pattern, `src/${pattern}`];
 
 export const isBuildOutput = (path: string) => /(^|\/)(dist|build|out|\.output|\.wrangler)(\/|$)/.test(path.replace(/^\.\//, ''));
+
+const MODULE_SUFFIXES = ['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx'];
+
+/**
+ * The module a config names by absolute path `base`, extension optional, as Next.js, Vite and
+ * Nitro load them. Every candidate goes into `named`, so git mode still matches the file after a
+ * pull request deletes it. Returns the file found.
+ */
+export const moduleAt = (base: string, dir: string, named: string[]): string | undefined => {
+  if (base.includes('/node_modules/') || isBuildOutput(relative(dir, base))) return;
+  const candidates = /\.[cm]?[jt]sx?$/.test(base) ? [base] : [base, `${base}/index`].flatMap(b => MODULE_SUFFIXES.map(e => b + e));
+  named.push(...candidates);
+  return candidates.find(isFile);
+};
 
 /** Strings in an array option, e.g. `pageExtensions: ['page.tsx', 'page.ts']`. */
 export const arrayOption = (text: string, name: string): string[] => {

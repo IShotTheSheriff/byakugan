@@ -11,6 +11,7 @@ export const astro: FrameworkDefinition = {
       `src/middleware.${CODE}`,
       `src/middleware/index.${CODE}`,
       `src/content.config.${CODE}`,
+      `src/live.config.${CODE}`,
       `src/content/config.${CODE}`,
       `astro.config.${CONFIG_EXT}`,
     ],

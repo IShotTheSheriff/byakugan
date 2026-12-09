@@ -88,11 +88,14 @@ Standalone Hono apps get their entries from the project layout:
 
 - Cloudflare Workers: `main` in `wrangler.jsonc` (or `.json`, `.toml`). The
   wrangler config and the `assets.directory` it names are inputs, and the
-  `wrangler` version is tracked, since it bundles the worker.
+  `wrangler` version is tracked, since it bundles the worker. A Pages project
+  (`pages_build_output_dir`, or no `main`) gets every file under `functions/`
+  as an entry.
 - Node.js, Bun, Vercel: `src/index.ts`, `src/server.ts` or `src/app.ts`, unless
   `package.json` names an entry. Vercel `api/**` and Netlify functions count
   too, including the directories `netlify.toml` names and
-  `netlify/server/index.*`.
+  `netlify/server/index.*`. Under Bun, the files `bunfig.toml` preloads for
+  `bun run` are entries too.
 - HonoX: `app/server.ts`, `app/client.ts`, `app/routes/**` and `app/islands/**`,
   plus the client inputs named in `vite.config.ts`. HonoX finds routes with
   `import.meta.glob`, and byakugan follows `import.meta.glob` in any file,

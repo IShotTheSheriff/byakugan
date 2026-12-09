@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="929 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="950 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="929 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="950 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,18 +79,18 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">929 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">950 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">929 cases</output>
+        <output id="count" for="q">950 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
 <a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">187 cases</span></a>
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">148 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
-<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">118 cases</span></a>
+<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">139 cases</span></a>
 <a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">80 cases</span></a>
       </nav>
       <div class="panel reading">
@@ -2120,7 +2120,7 @@ notes/readme.md</pre>
 </section>
 <section class="section area-section" id="frameworks">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">118 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
+<div class="section-head"><span class="eyebrow">139 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
 <div class="prose intro">
 <p>How byakugan finds entries and hidden inputs in each framework it detects, and how it picks the apps of a workspace. <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/frameworks.md">frameworks.md</a> has the short version with results from real projects.</p>
 </div>
@@ -2259,6 +2259,16 @@ export const footer = 'Bye';</pre>
 </details>
 </article>
 <article class="panel topic">
+<h3 id="frameworks-vite-buildssr"><a href="#frameworks-vite-buildssr">Vite <code>build.ssr</code></a></h3>
+<p><code>build.ssr</code> in <code>vite.config.ts</code> names the server entry, relative to the project root and with the extension optional.</p>
+<pre class="code">// vite.config.ts
+export default { build: { ssr: 'src/entry-server' } };</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>src/entry-server.ts</code>, or <code>src/render.ts</code>, which it imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L411">frameworks.test.ts:411</a></td><td>The same string in app code, or <code>ssr: true</code>: edit <code>src/entry-server.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L426">frameworks.test.ts:426</a></td></tr>
+<tr><td>Delete <code>src/entry-server.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L420">frameworks.test.ts:420</a></td><td></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
 <h3 id="frameworks-hono-on-cloudflare-workers"><a href="#frameworks-hono-on-cloudflare-workers">Hono on Cloudflare Workers</a></h3>
 <p>The <code>main</code> field of the wrangler config is the entry, and the config and the <code>assets.directory</code> it names are inputs. byakugan tracks the <code>wrangler</code> version, since wrangler bundles the worker.</p>
 <pre class="code">// wrangler.jsonc
@@ -2275,6 +2285,16 @@ export const footer = 'Bye';</pre>
 </details>
 </article>
 <article class="panel topic">
+<h3 id="frameworks-cloudflare-pages-functions"><a href="#frameworks-cloudflare-pages-functions">Cloudflare Pages Functions</a></h3>
+<p>A Pages project, one whose wrangler config sets <code>pages_build_output_dir</code> or has no <code>main</code>, routes requests to the files under <code>functions/</code>, so each of them is an entry, <code>_middleware.ts</code> included. The output directory is an input unless it is build output.</p>
+<pre class="code">// wrangler.jsonc
+{ &quot;name&quot;: &quot;pages&quot;, &quot;pages_build_output_dir&quot;: &quot;./public&quot; }</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>functions/api/hello.ts</code>, <code>functions/_middleware.ts</code> or <code>lib/greet.ts</code>, which the function imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L277">frameworks.test.ts:277</a></td><td>Edit <code>lib/spare.ts</code>, which nothing imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L286">frameworks.test.ts:286</a></td></tr>
+<tr><td>Delete <code>functions/api/hello.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L292">frameworks.test.ts:292</a></td><td>A Worker with <code>main</code>: edit <code>functions/api/hello.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L298">frameworks.test.ts:298</a></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
 <h3 id="frameworks-hono-on-nodejs"><a href="#frameworks-hono-on-nodejs">Hono on Node.js</a></h3>
 <p>When <code>package.json</code> names no entry, byakugan takes <code>src/index.ts</code>, <code>src/server.ts</code> or <code>src/app.ts</code>. <code>serveStatic</code> puts its <code>root</code> directory and its <code>path</code> file in the graph.</p>
 <pre class="code">// src/server.ts
@@ -2286,6 +2306,19 @@ export const app = new Hono()
 <tr><td>Load the project</td><td><code>src/server.ts</code> is the entry</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/hono.test.ts#L73">hono.test.ts:73</a></td></tr>
 <tr><td>Build the graph</td><td><code>public/site.css</code> and <code>assets/favicon.ico</code> are live, <code>assets/other.ico</code> is not</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/hono.test.ts#L78">hono.test.ts:78</a></td></tr>
 <tr><td>Add <code>public/robots.txt</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/hono.test.ts#L78">hono.test.ts:78</a></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-bun-preload-before-bun-run"><a href="#frameworks-bun-preload-before-bun-run">Bun <code>preload</code> before <code>bun run</code></a></h3>
+<p><code>bun run</code> loads the files that the top-level <code>preload</code> and <code>[serve.static] plugins</code> of <code>bunfig.toml</code> name before the app, so they are entries. byakugan reads the <code>bunfig.toml</code> in the app directory and in every directory above it up to the workspace root, and each one is an input.</p>
+<pre class="code"># bunfig.toml
+preload = [&quot;./src/setup.ts&quot;]
+
+[test]
+preload = [&quot;./src/test-setup.ts&quot;]</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>src/setup.ts</code>, or <code>src/log-level.ts</code>, which it imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L177">bunfig.test.ts:177</a></td><td>Edit <code>src/test-setup.ts</code>, which only <code>[test] preload</code> names <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L195">bunfig.test.ts:195</a></td></tr>
+<tr><td>Edit or delete <code>bunfig.toml</code>, or delete <code>src/setup.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L186">bunfig.test.ts:186</a></td><td>No <code>bunfig.toml</code>: edit <code>src/setup.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/bunfig.test.ts#L201">bunfig.test.ts:201</a></td></tr>
 </tbody></table></div>
 </article>
 <article class="panel topic">
@@ -2389,6 +2422,28 @@ import { useCart } from '#imports';
 <p><code>components/Card.vue</code> counts with no page rendering it, because Nuxt imports components for you. <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/limits.md">limits.md</a> lists this under single-file components, and each case runs twice, with <code>srcDir</code> set to <code>.</code> and to <code>app/</code>.</p>
 </article>
 <article class="panel topic">
+<h3 id="frameworks-server-handlers-nuxtconfig-and-nitroconfig-name"><a href="#frameworks-server-handlers-nuxtconfig-and-nitroconfig-name">Server handlers <code>nuxt.config</code> and <code>nitro.config</code> name</a></h3>
+<p>Nuxt <code>serverHandlers</code> and Nitro <code>handlers</code>, <code>plugins</code> and <code>errorHandler</code> (in <code>nitro.config.ts</code>, or under <code>nitro</code> in <code>nuxt.config.ts</code>) load a module by path, often outside <code>server/</code>, through <code>~</code>, <code>~~</code>, <code>@</code>, <code>@@</code> or <code>#server</code>, and without an extension. Such a module is an entry.</p>
+<pre class="code">// nuxt.config.ts
+export default defineNuxtConfig({
+  serverHandlers: [{ route: '/hello', handler: '~~/handlers/hello' }],
+});</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>handlers/hello.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L363">frameworks.test.ts:363</a></td><td>Edit <code>handlers/spare.ts</code>, which the config does not name <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L386">frameworks.test.ts:386</a></td></tr>
+<tr><td>Edit <code>handlers/reply.ts</code>, which the handler imports, or delete the handler <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L370">frameworks.test.ts:370</a></td><td></td></tr>
+</tbody></table></div>
+<details class="more">
+<summary>5 more cases</summary>
+<div class="scroll"><table class="table"><thead><tr><th>Setup</th><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td><code>handler: '~/handlers/app-hello'</code> in a Nuxt 4 app</td><td>Edit <code>app/handlers/app-hello.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L363">frameworks.test.ts:363</a></td></tr>
+<tr><td><code>nitro: { handlers: [{ handler: 'handlers/hello.ts' }] }</code></td><td>Edit <code>handlers/hello.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L363">frameworks.test.ts:363</a></td></tr>
+<tr><td><code>nitro: { plugins: ['~~/lib/nitro-plugin'] }</code></td><td>Edit <code>lib/nitro-plugin.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L363">frameworks.test.ts:363</a></td></tr>
+<tr><td><code>nitro: { errorHandler: './lib/error' }</code></td><td>Edit <code>lib/error.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L363">frameworks.test.ts:363</a></td></tr>
+<tr><td><code>handlers</code> with <code>~/handlers/hello</code> in <code>nitro.config.ts</code></td><td>Edit <code>handlers/hello.ts</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L380">frameworks.test.ts:380</a></td></tr>
+</tbody></table></div>
+</details>
+</article>
+<article class="panel topic">
 <h3 id="frameworks-astro"><a href="#frameworks-astro">Astro</a></h3>
 <p>Files under <code>src/pages/</code> are entries, and a page's frontmatter imports keep per-export precision. Content files under <code>src/content/</code> count too.</p>
 <pre class="code">---
@@ -2399,6 +2454,13 @@ import { title } from '../lib/site';
 ---</pre>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
 <tr><td>Build the graph</td><td><code>pages/index.astro</code>, <code>layouts/Layout.astro</code>, <code>lib/site.ts#title</code> and <code>src/content/posts/a.md</code> are live. <code>components/Unused.astro</code> and <code>lib/site.ts#unused</code> are not</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L126">frameworks.test.ts:126</a></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-astro-live-content-config"><a href="#frameworks-astro-live-content-config">Astro live content config</a></h3>
+<p>Astro loads <code>src/live.config.ts</code> for live content collections, as it loads <code>src/content.config.ts</code>, so it is an entry.</p>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>src/live.config.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L321">frameworks.test.ts:321</a></td><td>Edit <code>src/live.ts</code> or <code>live.config.ts</code> outside <code>src/</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L327">frameworks.test.ts:327</a></td></tr>
 </tbody></table></div>
 </article>
 <article class="panel topic">
@@ -2838,7 +2900,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 929 cases' : '929 cases';
+    count.textContent = terms.length ? shown + ' of 950 cases' : '950 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

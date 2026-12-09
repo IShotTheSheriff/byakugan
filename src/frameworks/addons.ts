@@ -17,9 +17,17 @@ export const PLUGIN_ENTRIES: Record<string, string[]> = {
   honox: [`app/{server,client}.${CODE}`, 'app/routes/**/*.{ts,tsx,js,jsx,md,mdx}', `app/islands/**/*.${CODE}`, 'app/**/$*.{ts,tsx,js,jsx}'],
 };
 
-/** Cloudflare Workers: `main` is the entry, `assets.directory` (or `site.bucket`) ships as is. */
-export const wrangler = (dir: string): { entries: string[]; inputs: string[]; named: string[]; found: boolean } => {
-  const out = { entries: [] as string[], inputs: [] as string[], named: [] as string[], found: false };
+/** Cloudflare Pages Functions: routes from the file layout under `functions/`, `_middleware` files included. */
+export const PAGES_FUNCTIONS = [`functions/**/*.${CODE}`];
+
+/**
+ * Cloudflare Workers: `main` is the entry, `assets.directory` (or `site.bucket`) ships as is.
+ * A Pages project (`pages_build_output_dir`, or a config without `main`) also runs `functions/`,
+ * returned in `patterns`, and ships its output directory as is.
+ */
+export const wrangler = (dir: string): { entries: string[]; inputs: string[]; named: string[]; patterns: string[]; found: boolean } => {
+  const out = { entries: [] as string[], inputs: [] as string[], named: [] as string[], patterns: [] as string[], found: false };
+  let pages = false;
   for (const name of ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml']) {
     const file = join(dir, name);
     if (!existsSync(file)) continue;
@@ -28,17 +36,20 @@ export const wrangler = (dir: string): { entries: string[]; inputs: string[]; na
     const values: string[][] = [[], []];
     if (name.endsWith('.toml')) {
       for (const m of text.matchAll(/^[ \t]*main[ \t]*=[ \t]*["']([^"']+)["']/gm)) values[0].push(m[1]);
-      for (const m of text.matchAll(/^[ \t]*(?:directory|bucket)[ \t]*=[ \t]*["']([^"']+)["']/gm)) values[1].push(m[1]);
+      for (const m of text.matchAll(/^[ \t]*(?:directory|bucket|pages_build_output_dir)[ \t]*=[ \t]*["']([^"']+)["']/gm)) values[1].push(m[1]);
+      if (/^[ \t]*pages_build_output_dir[ \t]*=/m.test(text)) pages = true;
     } else {
       const visit = (config: Record<string, unknown> | undefined) => {
         if (typeof config?.main === 'string') values[0].push(config.main);
         const assets = config?.assets as Record<string, unknown> | undefined;
         const site = config?.site as Record<string, unknown> | undefined;
-        for (const d of [assets?.directory, site?.bucket]) if (typeof d === 'string') values[1].push(d);
+        for (const d of [assets?.directory, site?.bucket, config?.pages_build_output_dir]) if (typeof d === 'string') values[1].push(d);
+        if (config?.pages_build_output_dir !== undefined) pages = true;
         for (const env of Object.values((config?.env as Record<string, Record<string, unknown>>) ?? {})) visit(env);
       };
       visit(readJson(file));
     }
+    if (values[0].length === 0) pages = true;
     for (const main of values[0]) {
       if (isBuildOutput(main)) continue;
       out.named.push(resolve(dir, main));
@@ -46,6 +57,7 @@ export const wrangler = (dir: string): { entries: string[]; inputs: string[]; na
     }
     for (const assets of values[1]) if (!isBuildOutput(assets)) out.inputs.push(`${assets.replace(/^\.\//, '').replace(/\/$/, '')}/**`);
   }
+  if (pages) out.patterns.push(...PAGES_FUNCTIONS);
   return out;
 };
 

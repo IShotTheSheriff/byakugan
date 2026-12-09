@@ -68,9 +68,14 @@ docs/limits.md its limits; read both first.
   `inlinesCssImports`, `envModules`) are read by graph.ts, and the
   `detect.configs` names by workspace.ts. `addons.ts` holds what applies in
   every framework: `PLATFORM_ENTRIES` (Vercel `api/`, Netlify), `PLUGIN_ENTRIES`
-  (next-intl, Sentry, HonoX, by dependency), `wrangler()` and `netlify()`
-  (function directories from `netlify.toml`). `next.ts` also reads module
-  paths in `next.config` (`modulesNamedInNextConfig`).
+  (next-intl, Sentry, HonoX, by dependency), `wrangler()` (with Cloudflare
+  Pages `functions/`) and `netlify()` (function directories from
+  `netlify.toml`). Module paths in configs, extension optional, go through
+  `moduleAt` (types.ts): `modulesNamedInNextConfig` (next.ts),
+  `modulesNamedInViteConfig` (`build.ssr`, vite.ts) and
+  `modulesNamedInNitroConfig` (server handlers and plugins in nuxt.config and
+  nitro.config, nuxt.ts). `bunRunSetup` in project.ts reads the `bunfig.toml`
+  preloads `bun run` loads.
 - `src/workspace.ts`: the apps of a workspace for `--workspace`. The CLI gives
   every app's graph one `ModuleCache` (graph.ts), keyed by parse options and
   path, so a shared file is parsed once. Graphs must not change a `ModuleInfo`.
@@ -86,8 +91,8 @@ docs/limits.md its limits; read both first.
   (a dropped import of a module that still runs through another import) leave
   the app unaffected and feed only `--each`. `bunTestSetup` adds Bun's
   `bunfig.toml` files (inputs) and their preload files (shared entries);
-  `src/bunfig.ts` reads only the `preload` keys and returns an error for
-  anything else it cannot parse. Such an error, or a preload that does not
+  `src/bunfig.ts` reads only the `preload` keys and `[serve.static] plugins`
+  and returns an error for anything else it cannot parse. Such an error, or a preload that does not
   resolve, lands in `project.eachBlind`, and then `--each` reaches every file.
 - `src/compare.ts`: `byakugan compare`, two build outputs without per-build
   noise.

@@ -1,6 +1,5 @@
-import { dirname, relative, resolve } from 'node:path';
-import { isFile } from '../fs.ts';
-import { arrayOption, both, CODE, CONFIG_EXT, isBuildOutput, type FrameworkDefinition } from './types.ts';
+import { dirname, resolve } from 'node:path';
+import { arrayOption, both, CODE, CONFIG_EXT, moduleAt, type FrameworkDefinition } from './types.ts';
 
 const ROUTE_EXTENSIONS = ['js', 'jsx', 'ts', 'tsx', 'mjs', 'md', 'mdx'];
 
@@ -71,21 +70,17 @@ export const next: FrameworkDefinition = {
 };
 
 export const NEXT_CONFIG = /(^|[\\/])next\.config\.[cm]?[jt]s$/;
-const MODULE_SUFFIXES = ['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx'];
 
 /**
  * `cacheHandlers: { remote: require.resolve('./remote-handler') }` in `file`, a next.config:
- * Next.js loads a module by path, extension optional. Every candidate goes into `named`, so git
- * mode still matches the file after the pull request deletes it. Returns the files found.
+ * Next.js loads a module by path, extension optional. Returns the files found.
  */
 export const modulesNamedInNextConfig = (file: string, text: string, dir: string, named: string[]): string[] => {
   const out: string[] = [];
   for (const match of text.matchAll(/['"`](\.{1,2}\/[^'"`\s*?:<>|{}$]+)['"`]/g)) {
     const base = resolve(dirname(file), match[1]);
-    if (/\.[A-Za-z0-9]{1,6}$/.test(base) || base.includes('/node_modules/') || isBuildOutput(relative(dir, base))) continue;
-    const candidates = [base, `${base}/index`].flatMap(b => MODULE_SUFFIXES.map(e => b + e));
-    named.push(...candidates);
-    const found = candidates.find(isFile);
+    if (/\.[A-Za-z0-9]{1,6}$/.test(base)) continue;
+    const found = moduleAt(base, dir, named);
     if (found) out.push(found);
   }
   return out;
