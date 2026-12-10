@@ -150,6 +150,10 @@ docs/limits.md its limits; read both first.
 - `site/`: the website, static files on Vercel with no build step.
   `site/examples.html` is generated from `docs/examples/*.md` by
   `scripts/site-examples.ts` (`npm run site`). Do not edit it by hand.
+  It is live at https://byakugan-phi.vercel.app, project `byakugan` in the
+  Vercel team 0xventures, not connected to git. Deploy by hand from
+  `site/`: `vercel deploy --prod --yes --scope 0xventures --token
+  "$VERCEL_TOKEN"`, with the token from `~/.secrets/ishotthesheriff-vercel.env`.
 - `src/fs.ts`: `readRegular` and `readText`, which read regular files only.
   `src/glob.ts`: `globMatcher` and `safeGlob`, linear-time matching and a
   crawler that stays inside the git root. A link into a directory the crawl
