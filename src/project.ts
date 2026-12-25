@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { globSync } from 'tinyglobby';
-import { PLATFORM_ENTRIES, PLUGIN_ENTRIES, netlify, wrangler } from './frameworks/addons.ts';
+import { PLATFORM_ENTRIES, PLUGIN_ENTRIES, netlify, vercel, wrangler } from './frameworks/addons.ts';
 import { DETECTION_ORDER, FRAMEWORK_DEFINITIONS } from './frameworks/index.ts';
 import { modulesNamedInNextConfig, NEXT_CONFIG } from './frameworks/next.ts';
 import { modulesNamedInNitroConfig, NITRO_CONFIG } from './frameworks/nuxt.ts';
@@ -196,7 +196,7 @@ const filesNamedIn = (files: string[], dir: string, named: string[]): string[] =
       if (target !== file && !target.includes('/node_modules/') && !isBuildOutput(relative(dir, target)) && isFile(target)) out.push(target);
     }
     if (NEXT_CONFIG.test(file)) out.push(...modulesNamedInNextConfig(file, text, dir, named));
-    if (VITE_CONFIG.test(file)) out.push(...modulesNamedInViteConfig(text, dir, named));
+    if (VITE_CONFIG.test(file)) out.push(...modulesNamedInViteConfig(file, text, dir, named));
   }
   return out;
 };
@@ -511,11 +511,13 @@ export const loadProject = (options: LoadProjectOptions = {}): Project => {
   entryPatterns.push(...PLATFORM_ENTRIES, ...Object.entries(PLUGIN_ENTRIES).flatMap(([pkg, patterns]) => (pkg in deps ? patterns : [])));
   const workers = wrangler(dir);
   const functions = netlify(dir, patterns => glob(dir, patterns, repo ?? root));
-  entryPatterns.push(...functions.patterns, ...workers.patterns);
+  const hosted = vercel(dir);
+  entryPatterns.push(...functions.patterns, ...workers.patterns, ...hosted.patterns);
+  inputPatterns.push(...hosted.inputs);
   for (const file of glob(dir, [...entryPatterns, ...(config.entry ?? [])], repo ?? root)) entries.push(file);
   const bun = bunRunSetup(dir, root);
-  entries.push(...workers.entries, ...functions.entries, ...bun.entries);
-  const namedFiles = [...workers.named, ...bun.named];
+  entries.push(...workers.entries, ...functions.entries, ...hosted.entries, ...bun.entries);
+  const namedFiles = [...workers.named, ...hosted.named, ...bun.named];
   const tsconfig = readTsconfig(configFileOf(dir) ?? join(dir, 'tsconfig.json'), repo ?? root);
   namedFiles.push(...tsconfig.missing);
   entries.push(...filesNamedIn(entries, dir, namedFiles));

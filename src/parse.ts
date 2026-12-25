@@ -526,7 +526,7 @@ const JSON_OPTIONS: NonNullable<Parameters<typeof parseSync>[2]> = { sourceType:
 // `experimentalRawTransfer` is not in the package's types yet.
 const RAW_OPTIONS = { ...JSON_OPTIONS, experimentalRawTransfer: true } as typeof JSON_OPTIONS;
 
-const parseSource = (file: string, source: string): ParseResult => {
+export const parseSource = (file: string, source: string): ParseResult => {
   if (RAW_TRANSFER) {
     try {
       return parseSync(file, source, RAW_OPTIONS);

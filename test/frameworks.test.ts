@@ -432,3 +432,122 @@ describe('Vite build.ssr', () => {
     assert.equal(since(dir).affected, false);
   });
 });
+
+// Knip 6.56.0 reads `input` and build options under `environments` too.
+describe('Vite inputs without an extension', () => {
+  const vite = (config: string) =>
+    app(
+      {
+        'package.json': { name: 'inputs', private: true, type: 'module', devDependencies: { vite: '8.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'index.html': '<script type="module" src="/src/main.ts"></script>\n',
+        'vite.config.ts': config,
+        'src/main.ts': "console.log('client');\n",
+        'src/index.ts': "console.log('index');\n",
+        'src/top.ts': "import { shared } from './shared';\nconsole.log(shared);\n",
+        'src/shared.ts': "export const shared = 'shared';\n",
+        'src/spare.ts': "console.log('spare');\n",
+      },
+      { repo: true }
+    );
+  const forms = {
+    'rollupOptions.input': "export default { build: { rollupOptions: { input: 'src/top' } } };\n",
+    'rolldownOptions.input in a list': "export default { build: { rolldownOptions: { input: ['index.html', './src/top'] } } };\n",
+    'an input object': "import { resolve } from 'node:path';\nexport default { build: { rollupOptions: { input: { top: resolve(__dirname, 'src', 'top') } } } };\n",
+    'an input variable': "const input = { top: '/src/top' };\nexport default { build: { rollupOptions: { input } } };\n",
+    'lib.entry': "export default { build: { lib: { entry: new URL('./src/top', import.meta.url).pathname, name: 'spare' } } };\n",
+    'environments.ssr': "export default ({ mode }: any) => ({ environments: { ssr: { build: { rollupOptions: { input: mode === 'x' ? 'src/main' : `src/top` } } } } });\n",
+  };
+
+  for (const [name, config] of Object.entries(forms)) {
+    test(`the entry, what it imports and its deletion count, other files do not: ${name}`, () => {
+      for (const path of ['src/top.ts', 'src/shared.ts']) {
+        const dir = vite(config);
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+      const gone = vite(config);
+      move(gone, 'src/top.ts');
+      assert.equal(since(gone).affected, true, 'deleted');
+      for (const path of ['src/spare.ts', 'src/index.ts']) {
+        const dir = vite(config);
+        touch(dir, path);
+        assert.equal(since(dir).affected, false, path);
+      }
+    });
+  }
+
+  test('a path under another option is not an entry', () => {
+    const dir = vite("export default { optimizeDeps: { exclude: ['src/top'] } };\n");
+    touch(dir, 'src/top.ts');
+    assert.equal(since(dir).affected, false);
+  });
+});
+
+// Knip 6.56.0 and 6.57.0 read middleware, proxy.entrypoint, builds, includeFiles and vercel.ts.
+describe('Vercel outside api/', () => {
+  const site = (config: Record<string, string>) =>
+    app(
+      {
+        'package.json': { name: 'site', private: true, type: 'module', devDependencies: { vite: '8.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'index.html': '<script type="module" src="/src/main.ts"></script>\n',
+        'src/main.ts': "console.log('client');\n",
+        'src/edge/proxy.ts': "import { rule } from './rule';\nexport default () => rule;\n",
+        'src/edge/rule.ts': "export const rule = 'allow';\n",
+        'server/index.ts': "export default () => 'server';\n",
+        'templates/mail/hello.txt': 'hello\n',
+        'notes/hello.txt': 'hello\n',
+        ...config,
+      },
+      { repo: true }
+    );
+  const settings = `{
+  "proxy": { "entrypoint": "src/edge/proxy.ts" },
+  "routes": [{ "src": "/notes/(.*)", "dest": "/" }, { "src": "notes/hello.txt", "dest": "/" }],
+  "builds": [{ "src": "server/*.ts", "use": "@vercel/node", "config": { "includeFiles": ["templates/**", "!src/**"] } }]
+}`;
+  const configs = { 'vercel.json': `${settings}\n`, 'vercel.ts': `export const config = ${settings};\n` };
+
+  for (const [name, text] of Object.entries(configs)) {
+    test(`files ${name} names count, edited or deleted, others do not`, () => {
+      for (const path of ['src/edge/proxy.ts', 'src/edge/rule.ts', 'server/index.ts', 'templates/mail/hello.txt']) {
+        const dir = site({ [name]: text });
+        touch(dir, path);
+        assert.equal(since(dir).affected, true, path);
+      }
+      for (const path of ['src/edge/proxy.ts', 'server/index.ts', 'templates/mail/hello.txt']) {
+        const dir = site({ [name]: text });
+        move(dir, path);
+        assert.equal(since(dir).affected, true, `${path} deleted`);
+      }
+      const dir = site({ [name]: text });
+      touch(dir, 'notes/hello.txt');
+      assert.equal(since(dir).affected, false);
+    });
+  }
+
+  test('without a Vercel config the same files do not count', () => {
+    for (const path of ['src/edge/proxy.ts', 'server/index.ts', 'templates/mail/hello.txt']) {
+      const dir = site({});
+      touch(dir, path);
+      assert.equal(since(dir).affected, false, path);
+    }
+  });
+
+  test('vercel.ts and what it imports count', () => {
+    for (const path of ['vercel.ts', 'config/headers.ts']) {
+      const dir = site({ 'vercel.ts': "import { headers } from './config/headers';\nexport const config = { headers };\n", 'config/headers.ts': 'export const headers = [];\n' });
+      touch(dir, path);
+      assert.equal(since(dir).affected, true, path);
+    }
+  });
+
+  test('a root middleware or proxy counts without a Vercel config, one in another directory does not', () => {
+    for (const [path, expected] of [['middleware.ts', true], ['proxy.js', true], ['lib/middleware.ts', false]] as const) {
+      const dir = site({ [path]: 'export default () => undefined;\n' });
+      touch(dir, path);
+      assert.equal(since(dir).affected, expected, path);
+    }
+  });
+});

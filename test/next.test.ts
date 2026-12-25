@@ -312,3 +312,37 @@ describe('modules next.config names by path', () => {
     assert.ok(!entries.some(e => e.startsWith('nowhere')));
   });
 });
+
+describe('middleware and proxy', () => {
+  const shop = (config: string, file: string) =>
+    app(
+      {
+        'package.json': { name: 'shop', dependencies: { next: '16.0.0', react: '19.0.0' } },
+        '.gitignore': 'node_modules/\n',
+        'node_modules/next/package.json': '{ "name": "next", "version": "16.0.0" }',
+        'next.config.js': config,
+        'app/page.page.tsx': 'export default function Home() {\n  return <p>Home</p>;\n}\n',
+        'app/page.tsx': 'export default function Home() {\n  return <p>Home</p>;\n}\n',
+        [file]: 'export default function handler() {}\n',
+      },
+      { repo: true }
+    );
+  const plain = 'module.exports = {};\n';
+  const custom = "module.exports = { pageExtensions: ['page.tsx', 'page.ts'] };\n";
+  const verdict = (config: string, file: string) => {
+    const dir = shop(config, file);
+    edit(dir, file, s => `${s}console.log('changed');\n`);
+    return affected({ cwd: dir, base: 'main' }).affected;
+  };
+
+  test('in the root or in src/ they are entries', () => {
+    for (const file of ['middleware.ts', 'src/middleware.ts', 'proxy.ts', 'src/proxy.ts']) assert.equal(verdict(plain, file), true, file);
+  });
+
+  test('with a pageExtensions suffix they are entries only when the config sets it', () => {
+    for (const file of ['proxy.page.ts', 'src/proxy.page.ts', 'middleware.page.ts', 'instrumentation.page.ts']) {
+      assert.equal(verdict(custom, file), true, file);
+      assert.equal(verdict(plain, file), false, file);
+    }
+  });
+});

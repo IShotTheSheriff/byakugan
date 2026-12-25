@@ -1,13 +1,17 @@
 import { existsSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { readJson, readText } from '../fs.ts';
-import { both, CODE, isBuildOutput } from './types.ts';
+import { optionStrings } from './options.ts';
+import { both, CODE, CONFIG_EXT, isBuildOutput, moduleAt } from './types.ts';
 
 // Tools that are not frameworks but load files by convention: hosting platforms, Cloudflare
 // Workers and framework plugins. They apply whatever the framework.
 
-/** Entry points hosting platforms pick up from the file layout. */
-export const PLATFORM_ENTRIES = [`api/**/*.${CODE}`, `netlify/{functions,edge-functions}/**/*.${CODE}`, `netlify/server/index.${CODE}`];
+/**
+ * Entry points hosting platforms pick up from the file layout. Vercel runs a root `middleware`
+ * in any framework and needs no config file for it. `proxy` is the newer name.
+ */
+export const PLATFORM_ENTRIES = [`api/**/*.${CODE}`, `{middleware,proxy}.${CODE}`, `vercel.${CONFIG_EXT}`, `netlify/{functions,edge-functions}/**/*.${CODE}`, `netlify/server/index.${CODE}`];
 
 /** Files plugins load by convention, without an import from app code, when the app depends on the package. */
 export const PLUGIN_ENTRIES: Record<string, string[]> = {
@@ -58,6 +62,31 @@ export const wrangler = (dir: string): { entries: string[]; inputs: string[]; na
     for (const assets of values[1]) if (!isBuildOutput(assets)) out.inputs.push(`${assets.replace(/^\.\//, '').replace(/\/$/, '')}/**`);
   }
   if (pages) out.patterns.push(...PAGES_FUNCTIONS);
+  return out;
+};
+
+/**
+ * Files `vercel.json` or `vercel.ts` names, relative to the project: `proxy.entrypoint` and
+ * `builds[].src` run, `includeFiles` globs ship with a function as they are.
+ */
+export const vercel = (dir: string): { entries: string[]; named: string[]; patterns: string[]; inputs: string[] } => {
+  const out = { entries: [] as string[], named: [] as string[], patterns: [] as string[], inputs: [] as string[] };
+  // A leading `!` would exclude files from every other pattern.
+  const globs = (values: string[]) => values.map(v => v.replace(/^\.?\//, '')).filter(v => v !== '' && !v.startsWith('!'));
+  for (const name of ['json', 'js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map(ext => `vercel.${ext}`)) {
+    const file = join(dir, name);
+    const text = readText(file);
+    if (text === undefined) continue;
+    for (const path of optionStrings(file, text, 'entrypoint')) {
+      // `app.proxy:proxy` is a Python module.
+      if (path.includes(':')) continue;
+      const found = moduleAt(resolve(dir, path.replace(/^\//, '')), dir, out.named);
+      if (found) out.entries.push(found);
+    }
+    // `package.json` stands for a framework build, and is an input already.
+    out.patterns.push(...globs(optionStrings(file, text, 'src', 'use')).filter(src => basename(src) !== 'package.json'));
+    out.inputs.push(...globs(optionStrings(file, text, 'includeFiles')));
+  }
   return out;
 };
 

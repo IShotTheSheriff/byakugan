@@ -6,7 +6,8 @@
    - Next.js: App Router files (`page`, `layout`, `route`, `loading`, `error`,
      `not-found`, `global-not-found`, metadata routes and the rest), everything
      under `pages/`, `middleware` or `proxy`, `instrumentation`,
-     `mdx-components`, `next.config.*`, and files that plugins load by
+     `mdx-components` (with `pageExtensions` suffixes, as in
+     `proxy.page.ts`), `next.config.*`, and files that plugins load by
      convention (next-intl `i18n/request.ts`, Sentry `sentry.*.config.ts`).
    - Vite: the `<script src>` tags in `index.html`, and `vite.config.*`.
    - React Router v7 and Remix: `root`, `entry.client`, `entry.server`,
@@ -33,10 +34,12 @@
 
    Every project also gets `main` from `wrangler.{toml,json,jsonc}`, Cloudflare
    Pages `functions/**` when the wrangler config sets `pages_build_output_dir`
-   or has no `main`, Vercel `api/**`, Netlify functions (with the directories
+   or has no `main`, Vercel `api/**`, `middleware.*` and `proxy.*` in the
+   root, `vercel.ts`, the `proxy.entrypoint`, `builds` and `includeFiles` that
+   `vercel.json` or `vercel.ts` names, Netlify functions (with the directories
    `netlify.toml` names) and `netlify/server/index.*`, the `preload` files of
    `bunfig.toml` outside `[test]`, files a config names in a string (Vite
-   inputs such as `/app/client.ts`, Vite `build.ssr`, Next.js `cacheHandlers`
+   inputs such as `/app/client.ts`, Vite `build.ssr`, `input` and `lib.entry`, Next.js `cacheHandlers`
    paths, Nuxt and Nitro server handlers and plugins, with or without an
    extension), and the `entry` globs from `byakugan.json`.
 2. **Fragments.** [oxc-parser][oxc] splits each reached module into fragments:

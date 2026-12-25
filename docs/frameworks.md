@@ -92,8 +92,8 @@ Standalone Hono apps get their entries from the project layout:
   (`pages_build_output_dir`, or no `main`) gets every file under `functions/`
   as an entry.
 - Node.js, Bun, Vercel: `src/index.ts`, `src/server.ts` or `src/app.ts`, unless
-  `package.json` names an entry. Vercel `api/**` and Netlify functions count
-  too, including the directories `netlify.toml` names and
+  `package.json` names an entry. Vercel `api/**`, a root `middleware.*` or `proxy.*`, files a Vercel config
+  names and Netlify functions count too, including the directories `netlify.toml` names and
   `netlify/server/index.*`. Under Bun, the files `bunfig.toml` preloads for
   `bun run` are entries too.
 - HonoX: `app/server.ts`, `app/client.ts`, `app/routes/**` and `app/islands/**`,
