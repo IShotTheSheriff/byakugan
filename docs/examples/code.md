@@ -851,7 +851,7 @@ optional chain still count.
 
 | Affected | Unaffected |
 | --- | --- |
-| A line break after `return`, as in `return\n a + b` [parse.test.ts:246](../../test/parse.test.ts#L246) | Split a call over several lines with a trailing comma [parse.test.ts:230](../../test/parse.test.ts#L230) |
+| A line break after `return`, as in `return\n a + b` [parse.test.ts:265](../../test/parse.test.ts#L265) | Split a call over several lines with a trailing comma [parse.test.ts:249](../../test/parse.test.ts#L249) |
 
 <details>
 <summary>70 more cases</summary>
@@ -863,81 +863,81 @@ Does not count:
 
 | Change | Result | Test |
 | --- | --- | --- |
-| Add a line comment inside a function | unaffected | [parse.test.ts:212](../../test/parse.test.ts#L212) |
-| Edit a block comment from one line to two | unaffected | [parse.test.ts:213](../../test/parse.test.ts#L213) |
-| Add a trailing `// sum` | unaffected | [parse.test.ts:214](../../test/parse.test.ts#L214) |
-| Add `/* left */` between tokens | unaffected | [parse.test.ts:215](../../test/parse.test.ts#L215) |
-| Label an argument, `g(/* force */ true)` | unaffected | [parse.test.ts:216](../../test/parse.test.ts#L216) |
-| Change spaces inside brackets and after commas | unaffected | [parse.test.ts:217](../../test/parse.test.ts#L217) |
-| Reindent with tabs, double spaces and trailing spaces | unaffected | [parse.test.ts:218](../../test/parse.test.ts#L218) |
-| Add a multi-line doc comment with `@deprecated` on a class method | unaffected | [parse.test.ts:219](../../test/parse.test.ts#L219) |
-| Add `// eslint-disable-next-line no-console` | unaffected | [parse.test.ts:220](../../test/parse.test.ts#L220) |
-| Add a `{/* note */}` line between JSX elements | unaffected | [parse.test.ts:221](../../test/parse.test.ts#L221) |
-| Add `{/* note */}` after a line of JSX text | unaffected | [parse.test.ts:222](../../test/parse.test.ts#L222) |
-| Reindent multi-line JSX text | unaffected | [parse.test.ts:223](../../test/parse.test.ts#L223) |
-| Join two lines of JSX text with a space | unaffected | [parse.test.ts:224](../../test/parse.test.ts#L224) |
-| Add a comment inside a JSX tag, `<a /* why */ b="1" />` | unaffected | [parse.test.ts:225](../../test/parse.test.ts#L225) |
-| Add a comment after non-ASCII text `'żółw'` | unaffected | [parse.test.ts:226](../../test/parse.test.ts#L226) |
-| Add `/** @type {number} */` in a .js file TypeScript does not check | unaffected | [parse.test.ts:227](../../test/parse.test.ts#L227) |
-| Add comments to a .cjs file | unaffected | [parse.test.ts:228](../../test/parse.test.ts#L228) |
-| `a+b*2` to `a + b * 2` | unaffected | [parse.test.ts:229](../../test/parse.test.ts#L229) |
-| `'a'` to `"a"` | unaffected | [parse.test.ts:231](../../test/parse.test.ts#L231) |
-| `b="x"` to `b='x'` in a JSX attribute | unaffected | [parse.test.ts:232](../../test/parse.test.ts#L232) |
-| Drop semicolons | unaffected | [parse.test.ts:233](../../test/parse.test.ts#L233) |
-| Add trailing commas in objects and arrays | unaffected | [parse.test.ts:234](../../test/parse.test.ts#L234) |
-| `a && b \|\| c` to `(a && b) \|\| c` | unaffected | [parse.test.ts:235](../../test/parse.test.ts#L235) |
-| `x => x` to `(x) => x` | unaffected | [parse.test.ts:236](../../test/parse.test.ts#L236) |
-| `1000` to `1_000` | unaffected | [parse.test.ts:237](../../test/parse.test.ts#L237) |
-| Split a JSX tag's attributes over several lines | unaffected | [parse.test.ts:238](../../test/parse.test.ts#L238) |
-| `{ 'a': 1 }` to `{ a: 1 }`, as Prettier's `quoteProps` does | unaffected | [parse.test.ts:293](../../test/parse.test.ts#L293) |
-| `{ 1: 'x' }` to `{ '1': 'x' }` | unaffected | [parse.test.ts:294](../../test/parse.test.ts#L294) |
-| Quote a class member name, `'m'() {}` | unaffected | [parse.test.ts:295](../../test/parse.test.ts#L295) |
-| Quote an interface member name | unaffected | [parse.test.ts:296](../../test/parse.test.ts#L296) |
-| Quote an enum member name | unaffected | [parse.test.ts:297](../../test/parse.test.ts#L297) |
-| Quote a key in a destructuring pattern | unaffected | [parse.test.ts:298](../../test/parse.test.ts#L298) |
-| Prettier's leading `;` before `(a \|\| b).c()` without semicolons | unaffected | [parse.test.ts:299](../../test/parse.test.ts#L299) |
-| A leading `;` in a file without imports or exports | unaffected | [parse.test.ts:300](../../test/parse.test.ts#L300) |
+| Add a line comment inside a function | unaffected | [parse.test.ts:231](../../test/parse.test.ts#L231) |
+| Edit a block comment from one line to two | unaffected | [parse.test.ts:232](../../test/parse.test.ts#L232) |
+| Add a trailing `// sum` | unaffected | [parse.test.ts:233](../../test/parse.test.ts#L233) |
+| Add `/* left */` between tokens | unaffected | [parse.test.ts:234](../../test/parse.test.ts#L234) |
+| Label an argument, `g(/* force */ true)` | unaffected | [parse.test.ts:235](../../test/parse.test.ts#L235) |
+| Change spaces inside brackets and after commas | unaffected | [parse.test.ts:236](../../test/parse.test.ts#L236) |
+| Reindent with tabs, double spaces and trailing spaces | unaffected | [parse.test.ts:237](../../test/parse.test.ts#L237) |
+| Add a multi-line doc comment with `@deprecated` on a class method | unaffected | [parse.test.ts:238](../../test/parse.test.ts#L238) |
+| Add `// eslint-disable-next-line no-console` | unaffected | [parse.test.ts:239](../../test/parse.test.ts#L239) |
+| Add a `{/* note */}` line between JSX elements | unaffected | [parse.test.ts:240](../../test/parse.test.ts#L240) |
+| Add `{/* note */}` after a line of JSX text | unaffected | [parse.test.ts:241](../../test/parse.test.ts#L241) |
+| Reindent multi-line JSX text | unaffected | [parse.test.ts:242](../../test/parse.test.ts#L242) |
+| Join two lines of JSX text with a space | unaffected | [parse.test.ts:243](../../test/parse.test.ts#L243) |
+| Add a comment inside a JSX tag, `<a /* why */ b="1" />` | unaffected | [parse.test.ts:244](../../test/parse.test.ts#L244) |
+| Add a comment after non-ASCII text `'żółw'` | unaffected | [parse.test.ts:245](../../test/parse.test.ts#L245) |
+| Add `/** @type {number} */` in a .js file TypeScript does not check | unaffected | [parse.test.ts:246](../../test/parse.test.ts#L246) |
+| Add comments to a .cjs file | unaffected | [parse.test.ts:247](../../test/parse.test.ts#L247) |
+| `a+b*2` to `a + b * 2` | unaffected | [parse.test.ts:248](../../test/parse.test.ts#L248) |
+| `'a'` to `"a"` | unaffected | [parse.test.ts:250](../../test/parse.test.ts#L250) |
+| `b="x"` to `b='x'` in a JSX attribute | unaffected | [parse.test.ts:251](../../test/parse.test.ts#L251) |
+| Drop semicolons | unaffected | [parse.test.ts:252](../../test/parse.test.ts#L252) |
+| Add trailing commas in objects and arrays | unaffected | [parse.test.ts:253](../../test/parse.test.ts#L253) |
+| `a && b \|\| c` to `(a && b) \|\| c` | unaffected | [parse.test.ts:254](../../test/parse.test.ts#L254) |
+| `x => x` to `(x) => x` | unaffected | [parse.test.ts:255](../../test/parse.test.ts#L255) |
+| `1000` to `1_000` | unaffected | [parse.test.ts:256](../../test/parse.test.ts#L256) |
+| Split a JSX tag's attributes over several lines | unaffected | [parse.test.ts:257](../../test/parse.test.ts#L257) |
+| `{ 'a': 1 }` to `{ a: 1 }`, as Prettier's `quoteProps` does | unaffected | [parse.test.ts:312](../../test/parse.test.ts#L312) |
+| `{ 1: 'x' }` to `{ '1': 'x' }` | unaffected | [parse.test.ts:313](../../test/parse.test.ts#L313) |
+| Quote a class member name, `'m'() {}` | unaffected | [parse.test.ts:314](../../test/parse.test.ts#L314) |
+| Quote an interface member name | unaffected | [parse.test.ts:315](../../test/parse.test.ts#L315) |
+| Quote an enum member name | unaffected | [parse.test.ts:316](../../test/parse.test.ts#L316) |
+| Quote a key in a destructuring pattern | unaffected | [parse.test.ts:317](../../test/parse.test.ts#L317) |
+| Prettier's leading `;` before `(a \|\| b).c()` without semicolons | unaffected | [parse.test.ts:318](../../test/parse.test.ts#L318) |
+| A leading `;` in a file without imports or exports | unaffected | [parse.test.ts:319](../../test/parse.test.ts#L319) |
 
 Counts:
 
 | Change | Result | Test |
 | --- | --- | --- |
-| `a + b` to `a - b` | affected | [parse.test.ts:245](../../test/parse.test.ts#L245) |
-| `return a` to `returna` | affected | [parse.test.ts:247](../../test/parse.test.ts#L247) |
-| A line break between `return` and `{}` | affected | [parse.test.ts:248](../../test/parse.test.ts#L248) |
-| A multi-line comment right after `return` | affected | [parse.test.ts:249](../../test/parse.test.ts#L249) |
-| `'a b'` to `'a  b'` | affected | [parse.test.ts:250](../../test/parse.test.ts#L250) |
-| An extra space in a template literal | affected | [parse.test.ts:251](../../test/parse.test.ts#L251) |
-| An extra space in a JSX attribute value | affected | [parse.test.ts:252](../../test/parse.test.ts#L252) |
-| An extra space inside one line of JSX text | affected | [parse.test.ts:253](../../test/parse.test.ts#L253) |
-| Remove `{/* note */}` between two texts in `a{/* note */}b`, which joins them | affected | [parse.test.ts:254](../../test/parse.test.ts#L254) |
-| Add `/* #__PURE__ */` before a call | affected | [parse.test.ts:255](../../test/parse.test.ts#L255) |
-| Change a `webpackChunkName` | affected | [parse.test.ts:256](../../test/parse.test.ts#L256) |
-| A plain comment in `import()` becomes `/* @vite-ignore */` | affected | [parse.test.ts:257](../../test/parse.test.ts#L257) |
-| Add `// @ts-expect-error` inside a function | affected | [parse.test.ts:258](../../test/parse.test.ts#L258) |
-| Add `{/* @ts-expect-error */}` in JSX | affected | [parse.test.ts:259](../../test/parse.test.ts#L259) |
-| Add a legal comment `/*! keep */` | affected | [parse.test.ts:260](../../test/parse.test.ts#L260) |
-| Add `/* istanbul ignore next */` | affected | [parse.test.ts:261](../../test/parse.test.ts#L261) |
-| Add `// @ts-expect-error untyped` above an import | affected | [parse.test.ts:262](../../test/parse.test.ts#L262) |
-| Add `// @ts-nocheck` at the top | affected | [parse.test.ts:263](../../test/parse.test.ts#L263) |
-| Add `/** @vitest-environment jsdom */` at the top | affected | [parse.test.ts:264](../../test/parse.test.ts#L264) |
-| Add `/** @type {number} */` inside a function in a .js file, with `checkJs` | affected | [parse.test.ts:265](../../test/parse.test.ts#L265) |
-| Add `/** @type {number} */` above a declaration in a .js file, with `checkJs` | affected | [parse.test.ts:266](../../test/parse.test.ts#L266) |
-| Change a JSDoc cast type in a .js file that starts with `// @ts-check` | affected | [parse.test.ts:267](../../test/parse.test.ts#L267) |
-| `require('a')` to `require('b')` in a .cjs file | affected | [parse.test.ts:268](../../test/parse.test.ts#L268) |
-| Add `/* #__PURE__ */` in a .cjs file | affected | [parse.test.ts:269](../../test/parse.test.ts#L269) |
-| `(a + b) * 2` to `a + b * 2` | affected | [parse.test.ts:270](../../test/parse.test.ts#L270) |
-| `(a?.b).c` to `a?.b.c` | affected | [parse.test.ts:271](../../test/parse.test.ts#L271) |
-| Move `#__PURE__` from `a(b())` to the inner `b()` | affected | [parse.test.ts:272](../../test/parse.test.ts#L272) |
-| ``String.raw`\n` `` to a real newline | affected | [parse.test.ts:273](../../test/parse.test.ts#L273) |
-| `1e999`, which is `Infinity`, to `null` | affected | [parse.test.ts:274](../../test/parse.test.ts#L274) |
-| `1n`, a bigint, to `1` | affected | [parse.test.ts:275](../../test/parse.test.ts#L275) |
-| Add a comment inside a function in a file under `node_modules` | affected | [parse.test.ts:281](../../test/parse.test.ts#L281) |
-| `{ [a]: 1 }` to `{ 'a': 1 }`, a computed key | affected | [parse.test.ts:307](../../test/parse.test.ts#L307) |
-| `{ 'a-b': 1 }` to `{ ab: 1 }` | affected | [parse.test.ts:308](../../test/parse.test.ts#L308) |
-| `{ 1: 'x' }` to `{ '01': 'x' }` | affected | [parse.test.ts:309](../../test/parse.test.ts#L309) |
-| `{ __proto__: p }` to `{ ['__proto__']: p }`, which sets an own property | affected | [parse.test.ts:310](../../test/parse.test.ts#L310) |
-| `if (a) g();` to `if (a); g();` | affected | [parse.test.ts:311](../../test/parse.test.ts#L311) |
+| `a + b` to `a - b` | affected | [parse.test.ts:264](../../test/parse.test.ts#L264) |
+| `return a` to `returna` | affected | [parse.test.ts:266](../../test/parse.test.ts#L266) |
+| A line break between `return` and `{}` | affected | [parse.test.ts:267](../../test/parse.test.ts#L267) |
+| A multi-line comment right after `return` | affected | [parse.test.ts:268](../../test/parse.test.ts#L268) |
+| `'a b'` to `'a  b'` | affected | [parse.test.ts:269](../../test/parse.test.ts#L269) |
+| An extra space in a template literal | affected | [parse.test.ts:270](../../test/parse.test.ts#L270) |
+| An extra space in a JSX attribute value | affected | [parse.test.ts:271](../../test/parse.test.ts#L271) |
+| An extra space inside one line of JSX text | affected | [parse.test.ts:272](../../test/parse.test.ts#L272) |
+| Remove `{/* note */}` between two texts in `a{/* note */}b`, which joins them | affected | [parse.test.ts:273](../../test/parse.test.ts#L273) |
+| Add `/* #__PURE__ */` before a call | affected | [parse.test.ts:274](../../test/parse.test.ts#L274) |
+| Change a `webpackChunkName` | affected | [parse.test.ts:275](../../test/parse.test.ts#L275) |
+| A plain comment in `import()` becomes `/* @vite-ignore */` | affected | [parse.test.ts:276](../../test/parse.test.ts#L276) |
+| Add `// @ts-expect-error` inside a function | affected | [parse.test.ts:277](../../test/parse.test.ts#L277) |
+| Add `{/* @ts-expect-error */}` in JSX | affected | [parse.test.ts:278](../../test/parse.test.ts#L278) |
+| Add a legal comment `/*! keep */` | affected | [parse.test.ts:279](../../test/parse.test.ts#L279) |
+| Add `/* istanbul ignore next */` | affected | [parse.test.ts:280](../../test/parse.test.ts#L280) |
+| Add `// @ts-expect-error untyped` above an import | affected | [parse.test.ts:281](../../test/parse.test.ts#L281) |
+| Add `// @ts-nocheck` at the top | affected | [parse.test.ts:282](../../test/parse.test.ts#L282) |
+| Add `/** @vitest-environment jsdom */` at the top | affected | [parse.test.ts:283](../../test/parse.test.ts#L283) |
+| Add `/** @type {number} */` inside a function in a .js file, with `checkJs` | affected | [parse.test.ts:284](../../test/parse.test.ts#L284) |
+| Add `/** @type {number} */` above a declaration in a .js file, with `checkJs` | affected | [parse.test.ts:285](../../test/parse.test.ts#L285) |
+| Change a JSDoc cast type in a .js file that starts with `// @ts-check` | affected | [parse.test.ts:286](../../test/parse.test.ts#L286) |
+| `require('a')` to `require('b')` in a .cjs file | affected | [parse.test.ts:287](../../test/parse.test.ts#L287) |
+| Add `/* #__PURE__ */` in a .cjs file | affected | [parse.test.ts:288](../../test/parse.test.ts#L288) |
+| `(a + b) * 2` to `a + b * 2` | affected | [parse.test.ts:289](../../test/parse.test.ts#L289) |
+| `(a?.b).c` to `a?.b.c` | affected | [parse.test.ts:290](../../test/parse.test.ts#L290) |
+| Move `#__PURE__` from `a(b())` to the inner `b()` | affected | [parse.test.ts:291](../../test/parse.test.ts#L291) |
+| ``String.raw`\n` `` to a real newline | affected | [parse.test.ts:292](../../test/parse.test.ts#L292) |
+| `1e999`, which is `Infinity`, to `null` | affected | [parse.test.ts:293](../../test/parse.test.ts#L293) |
+| `1n`, a bigint, to `1` | affected | [parse.test.ts:294](../../test/parse.test.ts#L294) |
+| Add a comment inside a function in a file under `node_modules` | affected | [parse.test.ts:300](../../test/parse.test.ts#L300) |
+| `{ [a]: 1 }` to `{ 'a': 1 }`, a computed key | affected | [parse.test.ts:326](../../test/parse.test.ts#L326) |
+| `{ 'a-b': 1 }` to `{ ab: 1 }` | affected | [parse.test.ts:327](../../test/parse.test.ts#L327) |
+| `{ 1: 'x' }` to `{ '01': 'x' }` | affected | [parse.test.ts:328](../../test/parse.test.ts#L328) |
+| `{ __proto__: p }` to `{ ['__proto__']: p }`, which sets an own property | affected | [parse.test.ts:329](../../test/parse.test.ts#L329) |
+| `if (a) g();` to `if (a); g();` | affected | [parse.test.ts:330](../../test/parse.test.ts#L330) |
 
 </details>
 

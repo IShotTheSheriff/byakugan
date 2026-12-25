@@ -162,6 +162,25 @@ describe('parseModule', () => {
     assert.deepEqual([...(m.decls.get('d')?.usage.contexts ?? [])], ['../data/*/*.json']);
   });
 
+  test('a cast or a query does not make a specifier computed', () => {
+    const m = esm(
+      "export const a = () => import('./a?real' as string);\n" +
+        "export const b = () => import(`./b?t=${Date.now()}`);\n" +
+        "export const c = () => import(('./c' + '?t=' + Math.random()) as string);\n" +
+        "export const d = () => require('./d' as any);\n" +
+        "export const e = (l) => import(`./messages/${l}.json?t=${Date.now()}`);\n" +
+        "export const f = () => import(`./f.js?t=${Date.now()}&raw`);",
+      'x.ts'
+    );
+    const usage = (name: string) => [[...(m.decls.get(name)?.usage.dynamic ?? [])], [...(m.decls.get(name)?.usage.contexts ?? [])]];
+    assert.deepEqual(usage('a'), [['./a?real'], []]);
+    assert.deepEqual(usage('b'), [['./b?t='], []]);
+    assert.deepEqual(usage('c'), [['./c?t='], []]);
+    assert.deepEqual(usage('d'), [['./d'], []]);
+    assert.deepEqual(usage('e'), [[], ['./messages/*.json']]);
+    assert.deepEqual(usage('f'), [['./f.js?t=&raw'], []]);
+  });
+
   test('paths in code: relative files, new URL, and joins on process.cwd() or __dirname', () => {
     const m = esm(
       "export const font = localFont({ src: './fonts/a.woff2' });\n" +

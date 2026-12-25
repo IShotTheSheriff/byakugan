@@ -72,7 +72,8 @@ These can miss a change:
   `toString` that registers something is missed.
 - **Paths byakugan cannot read off the code.** An `import()` whose specifier
   starts with an alias (`` `@/messages/${l}.json` ``) or is fully computed,
-  and file paths built from variables. byakugan warns about such imports. Add
+  and file paths built from variables. byakugan warns about such
+  imports, and about a relative pattern that matches no file. Add
   the files to `inputs`.
 - **Build-time data and environment.** Data fetched during the build (a CMS, a
   database, `fetch` in `generateStaticParams`) is not something byakugan can

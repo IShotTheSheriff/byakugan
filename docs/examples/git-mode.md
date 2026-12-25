@@ -185,8 +185,8 @@ byakugan affected --each 'src/**/*.test.ts' --base-manifest out/tests.json --exi
 | same | Manifest saved in `behavior` mode, run in `strict` | selects all | [select.test.ts:201](../../test/select.test.ts#L201) |
 | same | Manifest saved without per-file fingerprints | selects all | [select.test.ts:209](../../test/select.test.ts#L209) |
 | same | Edit `src/ui/Button.ts` | the fingerprint of `button.test.ts` moves, the other three stay the same | [select.test.ts:215](../../test/select.test.ts#L215) |
-| 40 modules import each other in a ring, `ring.test.ts` imports the ring, `up.test.ts` imports `up.ts`, which imports the ring, `leaf.test.ts` imports `leaf.ts`, which one ring module imports | Edit a ring module | selects `ring.test.ts` and `up.test.ts` | [select.test.ts:409](../../test/select.test.ts#L409) |
-| same | Edit `leaf.ts` | selects all three | [select.test.ts:414](../../test/select.test.ts#L414) |
+| 40 modules import each other in a ring, `ring.test.ts` imports the ring, `up.test.ts` imports `up.ts`, which imports the ring, `leaf.test.ts` imports `leaf.ts`, which one ring module imports | Edit a ring module | selects `ring.test.ts` and `up.test.ts` | [select.test.ts:433](../../test/select.test.ts#L433) |
+| same | Edit `leaf.ts` | selects all three | [select.test.ts:438](../../test/select.test.ts#L438) |
 | CLI, `src/math.ts` exports `add` and `sub`, one test file for each | No change | prints nothing | [cli.test.ts:213](../../test/cli.test.ts#L213) |
 | same | Replace `src/sub.test.ts` with `console.log(1);` | prints only `src/sub.test.ts`, exit code 1 | [cli.test.ts:213](../../test/cli.test.ts#L213) |
 | same | The manifest came from `hash` without `--each` | exit code 2, error `has no per-file fingerprints` | [cli.test.ts:225](../../test/cli.test.ts#L225) |
@@ -227,6 +227,20 @@ export const load = (l: string) => import(`../locales/${l}.json`);
 | Edit `src/other/data.json`, which the pattern does not match | selects none | [select.test.ts:322](../../test/select.test.ts#L322) |
 | Edit `src/locales/en.json`, against a manifest | the fingerprints of `x`, `y` and `z` move, `plain` stays the same | [select.test.ts:326](../../test/select.test.ts#L326) |
 
+A test can load its file with a cache-busting query, to get a fresh copy of the module. Neither the query nor a cast hides the file.
+
+```ts
+// src/cast.test.ts
+const m = await import('./math?real' as string);
+// src/time.test.ts
+const m = await import(`./math?t=${Date.now()}`);
+```
+
+| Change | Result | Test |
+| --- | --- | --- |
+| Edit `add` in `src/math.ts` | selects `cast` and `time`, and `add.test.ts`, which imports `add` | [select.test.ts:343](../../test/select.test.ts#L343) |
+| Edit `src/ui/Card.ts`, which neither imports | selects `src/card.test.ts` only | [select.test.ts:348](../../test/select.test.ts#L348) |
+
 A change can reach test files by different routes. Each test that would be affected on its own is selected, not only the one on the first route found.
 
 ```ts
@@ -240,9 +254,9 @@ export { Badge as default } from './label'; // label.ts logs when it loads
 
 | Change | Result | Test |
 | --- | --- | --- |
-| `export const rate` in `rate.ts` loses `export` | selects `price.test.ts`, `rate.test.ts` and `whole.test.ts`, not `old.test.ts` | [select.test.ts:364](../../test/select.test.ts#L364) |
-| `export const load` in `entry.test.ts` loses `export` | selects `entry.test.ts` and `uses-entry.test.ts` | [select.test.ts:369](../../test/select.test.ts#L369) |
-| `utils.ts` drops the re-export of `label.ts`, which still loads through `label.test.ts` | selects `old.test.ts`, `rate.test.ts` and `whole.test.ts`, not `label.test.ts` | [select.test.ts:374](../../test/select.test.ts#L374) |
+| `export const rate` in `rate.ts` loses `export` | selects `price.test.ts`, `rate.test.ts` and `whole.test.ts`, not `old.test.ts` | [select.test.ts:388](../../test/select.test.ts#L388) |
+| `export const load` in `entry.test.ts` loses `export` | selects `entry.test.ts` and `uses-entry.test.ts` | [select.test.ts:393](../../test/select.test.ts#L393) |
+| `utils.ts` drops the re-export of `label.ts`, which still loads through `label.test.ts` | selects `old.test.ts`, `rate.test.ts` and `whole.test.ts`, not `label.test.ts` | [select.test.ts:398](../../test/select.test.ts#L398) |
 
 ## byakugan compare
 
