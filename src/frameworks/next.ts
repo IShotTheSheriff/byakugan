@@ -54,8 +54,8 @@ export const next: FrameworkDefinition = {
       entryPatterns: [
         ...both(`app/**/{${APP_FILES}}.${routeExt}`),
         ...both(`pages/**/*.${routeExt}`),
-        ...both(`{middleware,proxy,instrumentation,instrumentation-client}.${CODE}`),
-        ...both(`mdx-components.${CODE}`),
+        // With `pageExtensions: ['page.ts']`, Next.js loads `proxy.page.ts`.
+        ...[CODE, ...custom].flatMap(ext => both(`{middleware,proxy,instrumentation,instrumentation-client,mdx-components}.${ext}`)),
         `next.config.${CONFIG_EXT}`,
       ],
       inputPatterns: ['public/**', ...both(`app/**/${STATIC_METADATA}`)],

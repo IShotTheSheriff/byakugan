@@ -67,12 +67,15 @@ docs/limits.md its limits; read both first.
   platforms, inlined env globs, `provides`, `clientReferences`,
   `inlinesCssImports`, `envModules`) are read by graph.ts, and the
   `detect.configs` names by workspace.ts. `addons.ts` holds what applies in
-  every framework: `PLATFORM_ENTRIES` (Vercel `api/`, Netlify), `PLUGIN_ENTRIES`
+  every framework: `PLATFORM_ENTRIES` (Vercel `api/`, root `middleware` and
+  `proxy`, `vercel.ts`, Netlify), `PLUGIN_ENTRIES`
   (next-intl, Sentry, HonoX, by dependency), `wrangler()` (with Cloudflare
-  Pages `functions/`) and `netlify()` (function directories from
-  `netlify.toml`). Module paths in configs, extension optional, go through
+  Pages `functions/`), `vercel()` (`proxy.entrypoint`, `builds` and
+  `includeFiles` from `vercel.json` or `vercel.ts`) and `netlify()` (function
+  directories from `netlify.toml`). `optionStrings` (options.ts) reads the
+  strings under a named option from a config's syntax tree. Module paths in configs, extension optional, go through
   `moduleAt` (types.ts): `modulesNamedInNextConfig` (next.ts),
-  `modulesNamedInViteConfig` (`build.ssr`, vite.ts) and
+  `modulesNamedInViteConfig` (`build.ssr`, `input`, `lib.entry`, vite.ts) and
   `modulesNamedInNitroConfig` (server handlers and plugins in nuxt.config and
   nitro.config, nuxt.ts). `bunRunSetup` in project.ts reads the `bunfig.toml`
   preloads `bun run` loads.

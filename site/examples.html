@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="950 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="962 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="950 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="962 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,18 +79,18 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">950 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">962 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">950 cases</output>
+        <output id="count" for="q">962 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
 <a class="tile lilac area" href="#packages"><span class="area-title">Packages</span><span class="small">npm packages, lockfiles and resolution</span><span class="muted small">187 cases</span></a>
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">148 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
-<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">139 cases</span></a>
+<a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">151 cases</span></a>
 <a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">80 cases</span></a>
       </nav>
       <div class="panel reading">
@@ -2120,7 +2120,7 @@ notes/readme.md</pre>
 </section>
 <section class="section area-section" id="frameworks">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">139 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
+<div class="section-head"><span class="eyebrow">151 cases</span><h2 class="display">Frameworks and <em>workspaces.</em></h2></div>
 <div class="prose intro">
 <p>How byakugan finds entries and hidden inputs in each framework it detects, and how it picks the apps of a workspace. <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/frameworks.md">frameworks.md</a> has the short version with results from real projects.</p>
 </div>
@@ -2204,6 +2204,16 @@ export default { plugins: { '@tailwindcss/postcss': {} } };</pre>
 </tbody></table></div>
 </article>
 <article class="panel topic">
+<h3 id="frameworks-nextjs-middleware-and-proxy"><a href="#frameworks-nextjs-middleware-and-proxy">Next.js middleware and proxy</a></h3>
+<p><code>middleware</code> and <code>proxy</code> in the root or in <code>src/</code> are entries. With a suffix in <code>pageExtensions</code>, so are <code>proxy.page.ts</code>, <code>middleware.page.ts</code> and <code>instrumentation.page.ts</code>.</p>
+<pre class="code">// next.config.js
+module.exports = { pageExtensions: ['page.tsx', 'page.ts'] };</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit <code>proxy.page.ts</code> or <code>src/proxy.page.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L342">next.test.ts:342</a></td><td>The same edit without <code>pageExtensions</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L342">next.test.ts:342</a></td></tr>
+<tr><td>Edit <code>middleware.ts</code>, <code>proxy.ts</code> or either one in <code>src/</code>, without <code>pageExtensions</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/next.test.ts#L338">next.test.ts:338</a></td><td></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
 <h3 id="frameworks-modules-nextconfig-names-by-path"><a href="#frameworks-modules-nextconfig-names-by-path">Modules <code>next.config</code> names by path</a></h3>
 <p>Next.js loads <code>images.loaderFile</code>, <code>cacheHandler</code> and <code>cacheHandlers</code> by path, often through <code>require.resolve</code> and without an extension. A relative path in <code>next.config</code> that resolves to a module makes that module an entry.</p>
 <pre class="code">// next.config.js
@@ -2266,6 +2276,29 @@ export default { build: { ssr: 'src/entry-server' } };</pre>
 <div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
 <tr><td>Edit <code>src/entry-server.ts</code>, or <code>src/render.ts</code>, which it imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L411">frameworks.test.ts:411</a></td><td>The same string in app code, or <code>ssr: true</code>: edit <code>src/entry-server.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L426">frameworks.test.ts:426</a></td></tr>
 <tr><td>Delete <code>src/entry-server.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L420">frameworks.test.ts:420</a></td><td></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-vite-input-and-libentry-without-an-extension"><a href="#frameworks-vite-input-and-libentry-without-an-extension">Vite <code>input</code> and <code>lib.entry</code> without an extension</a></h3>
+<p><code>rollupOptions.input</code>, <code>rolldownOptions.input</code> and <code>lib.entry</code> name entries, also under <code>environments</code>. The value can be a string, a list, an object, a variable of the same file or a <code>resolve()</code> call.</p>
+<pre class="code">// vite.config.ts
+export default { build: { rollupOptions: { input: 'src/top' } } };</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit or delete <code>src/top.ts</code>, or edit <code>src/shared.ts</code>, which it imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L463">frameworks.test.ts:463</a></td><td>Edit <code>src/spare.ts</code>, which the config does not name <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L463">frameworks.test.ts:463</a></td></tr>
+<tr><td></td><td><code>optimizeDeps: { exclude: ['src/top'] }</code> instead: edit <code>src/top.ts</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L480">frameworks.test.ts:480</a></td></tr>
+</tbody></table></div>
+</article>
+<article class="panel topic">
+<h3 id="frameworks-vercel-middleware-and-verceljson"><a href="#frameworks-vercel-middleware-and-verceljson">Vercel middleware and <code>vercel.json</code></a></h3>
+<p>Vercel runs a root <code>middleware</code> in any framework, so a root <code>middleware.*</code> or <code>proxy.*</code> is an entry in every project. <code>vercel.json</code> or <code>vercel.ts</code> can name more: <code>proxy.entrypoint</code> and <code>builds</code> are entries, <code>includeFiles</code> are inputs.</p>
+<pre class="code">{
+  &quot;proxy&quot;: { &quot;entrypoint&quot;: &quot;src/edge/proxy.ts&quot; },
+  &quot;builds&quot;: [{ &quot;src&quot;: &quot;server/*.ts&quot;, &quot;use&quot;: &quot;@vercel/node&quot;, &quot;config&quot;: { &quot;includeFiles&quot;: [&quot;templates/**&quot;] } }]
+}</pre>
+<div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
+<tr><td>Edit or delete <code>src/edge/proxy.ts</code>, <code>server/index.ts</code> or <code>templates/mail/hello.txt</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L513">frameworks.test.ts:513</a></td><td>Edit <code>notes/hello.txt</code>, which only a route names <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L513">frameworks.test.ts:513</a></td></tr>
+<tr><td>Edit <code>middleware.ts</code> or <code>proxy.js</code> in the root, with no Vercel config <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L546">frameworks.test.ts:546</a></td><td>Edit <code>lib/middleware.ts</code>, which nothing imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L546">frameworks.test.ts:546</a></td></tr>
+<tr><td>Edit <code>vercel.ts</code>, or a file it imports <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L538">frameworks.test.ts:538</a></td><td>No Vercel config: edit <code>src/edge/proxy.ts</code>, <code>server/index.ts</code> or <code>templates/mail/hello.txt</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/frameworks.test.ts#L530">frameworks.test.ts:530</a></td></tr>
 </tbody></table></div>
 </article>
 <article class="panel topic">
@@ -2900,7 +2933,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 950 cases' : '950 cases';
+    count.textContent = terms.length ? shown + ' of 962 cases' : '962 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();

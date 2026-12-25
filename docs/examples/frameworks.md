@@ -107,6 +107,20 @@ export default { plugins: { '@tailwindcss/postcss': {} } };
 | Load the project | byakugan tracks `@svgr/webpack` and `@tailwindcss/postcss` by version | [next.test.ts:90](../../test/next.test.ts#L90) |
 | Delete `app/global-not-found.tsx` | affected, reason `app/global-not-found.tsx`, detail says it was an entry | [next.test.ts:239](../../test/next.test.ts#L239) |
 
+## Next.js middleware and proxy
+
+`middleware` and `proxy` in the root or in `src/` are entries. With a suffix in `pageExtensions`, so are `proxy.page.ts`, `middleware.page.ts` and `instrumentation.page.ts`.
+
+```js
+// next.config.js
+module.exports = { pageExtensions: ['page.tsx', 'page.ts'] };
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit `proxy.page.ts` or `src/proxy.page.ts` [next.test.ts:342](../../test/next.test.ts#L342) | The same edit without `pageExtensions` [next.test.ts:342](../../test/next.test.ts#L342) |
+| Edit `middleware.ts`, `proxy.ts` or either one in `src/`, without `pageExtensions` [next.test.ts:338](../../test/next.test.ts#L338) | |
+
 ## Modules `next.config` names by path
 
 Next.js loads `images.loaderFile`, `cacheHandler` and `cacheHandlers` by path, often through `require.resolve` and without an extension. A relative path in `next.config` that resolves to a module makes that module an entry.
@@ -193,6 +207,37 @@ export default { build: { ssr: 'src/entry-server' } };
 | --- | --- |
 | Edit `src/entry-server.ts`, or `src/render.ts`, which it imports [frameworks.test.ts:411](../../test/frameworks.test.ts#L411) | The same string in app code, or `ssr: true`: edit `src/entry-server.ts` [frameworks.test.ts:426](../../test/frameworks.test.ts#L426) |
 | Delete `src/entry-server.ts` [frameworks.test.ts:420](../../test/frameworks.test.ts#L420) | |
+
+## Vite `input` and `lib.entry` without an extension
+
+`rollupOptions.input`, `rolldownOptions.input` and `lib.entry` name entries, also under `environments`. The value can be a string, a list, an object, a variable of the same file or a `resolve()` call.
+
+```ts
+// vite.config.ts
+export default { build: { rollupOptions: { input: 'src/top' } } };
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit or delete `src/top.ts`, or edit `src/shared.ts`, which it imports [frameworks.test.ts:463](../../test/frameworks.test.ts#L463) | Edit `src/spare.ts`, which the config does not name [frameworks.test.ts:463](../../test/frameworks.test.ts#L463) |
+| | `optimizeDeps: { exclude: ['src/top'] }` instead: edit `src/top.ts` [frameworks.test.ts:480](../../test/frameworks.test.ts#L480) |
+
+## Vercel middleware and `vercel.json`
+
+Vercel runs a root `middleware` in any framework, so a root `middleware.*` or `proxy.*` is an entry in every project. `vercel.json` or `vercel.ts` can name more: `proxy.entrypoint` and `builds` are entries, `includeFiles` are inputs.
+
+```json
+{
+  "proxy": { "entrypoint": "src/edge/proxy.ts" },
+  "builds": [{ "src": "server/*.ts", "use": "@vercel/node", "config": { "includeFiles": ["templates/**"] } }]
+}
+```
+
+| Affected | Unaffected |
+| --- | --- |
+| Edit or delete `src/edge/proxy.ts`, `server/index.ts` or `templates/mail/hello.txt` [frameworks.test.ts:513](../../test/frameworks.test.ts#L513) | Edit `notes/hello.txt`, which only a route names [frameworks.test.ts:513](../../test/frameworks.test.ts#L513) |
+| Edit `middleware.ts` or `proxy.js` in the root, with no Vercel config [frameworks.test.ts:546](../../test/frameworks.test.ts#L546) | Edit `lib/middleware.ts`, which nothing imports [frameworks.test.ts:546](../../test/frameworks.test.ts#L546) |
+| Edit `vercel.ts`, or a file it imports [frameworks.test.ts:538](../../test/frameworks.test.ts#L538) | No Vercel config: edit `src/edge/proxy.ts`, `server/index.ts` or `templates/mail/hello.txt` [frameworks.test.ts:530](../../test/frameworks.test.ts#L530) |
 
 ## Hono on Cloudflare Workers
 
