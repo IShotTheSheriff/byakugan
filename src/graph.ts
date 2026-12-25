@@ -1250,11 +1250,14 @@ export class UsageGraph {
     const matches = wildcardMatcher(posix(resolve(dirname(from), pattern.replace(/\*/g, SEP))), SEP);
     this.contextsSeen.set(key, { first: from, done: false, matches });
     this.patterns.contexts.push(matches);
+    let matched = false;
     for (const file of filesUnder(dir, this.project.repo)) {
       if (!matches(posix(file))) continue;
+      matched = true;
       this.addVia(nodeId('S', file, '*'), context);
       if (file !== from) this.useFile(from, file, via);
     }
+    if (!matched && !external) this.warn(`${this.fileKey(from)}: cannot follow import(\`${pattern.replace(/\*/g, '${…}')}\`), which matches no file; list its targets in "entry" or "inputs"`);
   }
 
   private contextsSeen = new Map<string, { first: string; done: boolean; matches: (path: string) => boolean }>();

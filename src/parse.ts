@@ -176,9 +176,18 @@ export const newUsage = (): Usage => ({
   env: new Set(),
 });
 
+const WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'ParenthesizedExpression']);
+
+/** The value inside `(x as string)!`, which types and parentheses do not change. */
+const unwrap = (value: unknown): N | undefined => {
+  let current = node(value);
+  while (current && WRAPPERS.has(current.type)) current = node(current.expression);
+  return current;
+};
+
 /** Glob-like pattern for a computed specifier: static parts kept, computed parts as `*`. */
 const specifierPattern = (value: unknown): string => {
-  const n = node(value);
+  const n = unwrap(value);
   if (!n) return '*';
   const fixed = staticString(n);
   if (fixed !== undefined) return fixed;
@@ -188,6 +197,14 @@ const specifierPattern = (value: unknown): string => {
   }
   if (n.type === 'BinaryExpression' && n.operator === '+') return `${specifierPattern(n.left)}${specifierPattern(n.right)}`.replace(/\*+/g, '*');
   return '*';
+};
+
+/** Records an `import()` or `require()`. A query such as `?t=${Date.now()}` never picks the file, so only the path decides whether it is computed. */
+const useSpecifier = (value: unknown, usage: Usage) => {
+  const pattern = specifierPattern(value);
+  const path = pattern.split('?')[0];
+  if (path.includes('*') && staticString(unwrap(value)) === undefined) usage.contexts.add(path);
+  else usage.dynamic.add(path === pattern ? pattern : pattern.replaceAll('*', ''));
 };
 
 const RELATIVE_FILE = /^\.\.?\/[^\n*?"<>|]*\.[A-Za-z0-9]{1,10}$/;
@@ -405,25 +422,15 @@ const visit = (n: N, usage: Usage): unknown[] | undefined => {
       return;
     }
     case 'ImportExpression': {
-      const specifier = staticString(n.source);
-      if (specifier !== undefined) {
-        usage.dynamic.add(specifier);
-        return [n.options];
-      }
-      usage.contexts.add(specifierPattern(n.source));
-      return [n.source, n.options];
+      useSpecifier(n.source, usage);
+      return staticString(n.source) === undefined ? [n.source, n.options] : [n.options];
     }
     case 'CallExpression': {
       const callee = node(n.callee);
       const args = nodes(n.arguments);
       if (callee?.type === 'Identifier' && callee.name === 'require' && args.length === 1) {
-        const specifier = staticString(args[0]);
-        if (specifier !== undefined) {
-          usage.dynamic.add(specifier);
-          return NONE;
-        }
-        usage.contexts.add(specifierPattern(args[0]));
-        return;
+        useSpecifier(args[0], usage);
+        return staticString(args[0]) === undefined ? undefined : NONE;
       }
       if (requireContext(n, usage)) return;
       const path = joinedPath(n) ?? staticRoot(n);
@@ -816,12 +823,10 @@ export const parseModule = (file: string, source: string, options: ParseOptions 
 };
 
 const FRESH_VALUES = new Set(['ObjectExpression', 'ArrayExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression', 'NewExpression']);
-const WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'ParenthesizedExpression']);
 
 /** `const config = {}`: an object only this binding can reach, so `config.x = 1` belongs to it. */
 const isFreshValue = (init: unknown): boolean => {
-  let current = node(init);
-  while (current && WRAPPERS.has(current.type)) current = node(current.expression);
+  const current = unwrap(init);
   return current !== undefined && FRESH_VALUES.has(current.type);
 };
 

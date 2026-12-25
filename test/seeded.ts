@@ -27,7 +27,7 @@ export const FILES: Record<string, string | object> = {
     "import { one } from 'pure';",
     "import { deep } from './dir';",
     "const options: Options = { depth: 1 };",
-    "export const lazy = () => import('./lazy');",
+    "export const lazy = () => import('./lazy' as string);",
     "console.log(price(2), Shape.Round, math.add(1, 2), run(options), h(), View, aliased, data.a, one, deep);",
   ].join('\n') + '\n',
   'src/setup.ts': ["import './setup-more';", "const mark = 'ready';", '(globalThis as any).mark = mark;'].join('\n') + '\n',

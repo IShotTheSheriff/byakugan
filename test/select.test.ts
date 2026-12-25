@@ -333,6 +333,30 @@ describe('affected --each with one import() pattern in several tests', () => {
     const moved = Object.keys(first).filter(f => first[f] !== second[f]).sort();
     assert.deepEqual(moved, ['src/a/x.test.ts', 'src/b/y.test.ts', 'src/c/z.test.ts']);
   });
+
+  const fresh = {
+    ...files,
+    'src/cast.test.ts': "const m = await import('./math?real' as string);\nconsole.log(m);\n",
+    'src/time.test.ts': 'const m = await import(`./math?t=${Date.now()}`);\nconsole.log(m);\n',
+  };
+
+  test('a file imported with a query behind a cast or in a template reaches those tests', () => {
+    const edit = { 'src/math.ts': files['src/math.ts'].replace('a + b', 'a + b + 0') };
+    assert.deepEqual(select(edit, fresh), { all: false, files: ['src/add.test.ts', 'src/cast.test.ts', 'src/time.test.ts'] });
+  });
+
+  test('a file such a test does not import does not reach it', () => {
+    assert.deepEqual(select({ 'src/ui/Card.ts': "export const Card = () => 'card!';\n" }, fresh), { all: false, files: ['src/card.test.ts'] });
+  });
+
+  test('a relative pattern that matches no file warns', () => {
+    const warnings = (content: string) => {
+      const dir = app({ ...shared, 'src/a/x.test.ts': content }, { repo: true });
+      return build(dir).graph.warnings;
+    };
+    assert.deepEqual(warnings(load), []);
+    assert.deepEqual(warnings(load.replace('.json', '.yaml')), ['src/a/x.test.ts: cannot follow import(`../locales/${…}.yaml`), which matches no file; list its targets in "entry" or "inputs"']);
+  });
 });
 
 describe('affected --each when a change reaches tests by different routes', () => {

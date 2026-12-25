@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>byakugan examples · what counts and what doesn't</title>
-<meta name="description" content="962 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
+<meta name="description" content="964 cases of a change and what byakugan says about it, from case-only renames to export * lines and Tailwind classes. Each one links to the test that asserts it.">
 <meta property="og:title" content="byakugan examples">
-<meta property="og:description" content="962 cases of a change and its result, each linked to its test.">
+<meta property="og:description" content="964 cases of a change and its result, each linked to its test.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23F4EFE6' stroke='%231C1917' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23E8590C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,11 +79,11 @@
     <div class="wrap">
       <div class="section-head">
         <h1 class="display">Change this, see <em>that.</em></h1>
-        <p class="lede">962 changes and what byakugan says about each, linked to the test that checks it.</p>
+        <p class="lede">964 changes and what byakugan says about each, linked to the test that checks it.</p>
       </div>
       <div class="search">
         <input id="q" type="search" placeholder="Search: export *, lockfile, Tailwind, rename..." aria-label="Search the examples" autocomplete="off">
-        <output id="count" for="q">962 cases</output>
+        <output id="count" for="q">964 cases</output>
       </div>
       <nav class="areas" aria-label="Sections">
 <a class="tile rose area" href="#code"><span class="area-title">Code</span><span class="small">Exports, barrels and code</span><span class="muted small">275 cases</span></a>
@@ -91,7 +91,7 @@
 <a class="tile sage area" href="#styles"><span class="area-title">Styles</span><span class="small">CSS, Sass and Tailwind</span><span class="muted small">148 cases</span></a>
 <a class="tile sky area" href="#files"><span class="area-title">Files</span><span class="small">Files, renames, deletions and links</span><span class="muted small">121 cases</span></a>
 <a class="tile sand area" href="#frameworks"><span class="area-title">Frameworks</span><span class="small">Frameworks and workspaces</span><span class="muted small">151 cases</span></a>
-<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">80 cases</span></a>
+<a class="tile mint area" href="#git-mode"><span class="area-title">Git mode</span><span class="small">Git mode, manifests and --each</span><span class="muted small">82 cases</span></a>
       </nav>
       <div class="panel reading">
         <span class="eyebrow">Reading a row</span>
@@ -676,86 +676,86 @@ export function add(a: number, b: number) {
 <h3 id="code-comments-and-formatting-inside-a-fragment"><a href="#code-comments-and-formatting-inside-a-fragment">Comments and formatting inside a fragment</a></h3>
 <p>Formatting and comments no tool reads drop out of the fragment hash, so running Prettier over a file changes nothing byakugan sees. Whitespace that JavaScript reads, comments a tool reads, and parentheses that change precedence or end an optional chain still count.</p>
 <div class="scroll"><table class="table pair"><thead><tr><th class="yes">Affected</th><th class="no">Unaffected</th></tr></thead><tbody>
-<tr><td>A line break after <code>return</code>, as in <code>return\n a + b</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L246">parse.test.ts:246</a></td><td>Split a call over several lines with a trailing comma <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L230">parse.test.ts:230</a></td></tr>
+<tr><td>A line break after <code>return</code>, as in <code>return\n a + b</code> <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L265">parse.test.ts:265</a></td><td>Split a call over several lines with a trailing comma <a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L249">parse.test.ts:249</a></td></tr>
 </tbody></table></div>
 <details class="more">
 <summary>70 more cases</summary>
 <p>Each row compares the fragment hashes of one <code>.tsx</code> file before and after the edit, unless the row names another file type.</p>
 <p>Does not count:</p>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
-<tr><td>Add a line comment inside a function</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L212">parse.test.ts:212</a></td></tr>
-<tr><td>Edit a block comment from one line to two</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L213">parse.test.ts:213</a></td></tr>
-<tr><td>Add a trailing <code>// sum</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L214">parse.test.ts:214</a></td></tr>
-<tr><td>Add <code>/* left */</code> between tokens</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L215">parse.test.ts:215</a></td></tr>
-<tr><td>Label an argument, <code>g(/* force */ true)</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L216">parse.test.ts:216</a></td></tr>
-<tr><td>Change spaces inside brackets and after commas</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L217">parse.test.ts:217</a></td></tr>
-<tr><td>Reindent with tabs, double spaces and trailing spaces</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L218">parse.test.ts:218</a></td></tr>
-<tr><td>Add a multi-line doc comment with <code>@deprecated</code> on a class method</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L219">parse.test.ts:219</a></td></tr>
-<tr><td>Add <code>// eslint-disable-next-line no-console</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L220">parse.test.ts:220</a></td></tr>
-<tr><td>Add a <code>{/* note */}</code> line between JSX elements</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L221">parse.test.ts:221</a></td></tr>
-<tr><td>Add <code>{/* note */}</code> after a line of JSX text</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L222">parse.test.ts:222</a></td></tr>
-<tr><td>Reindent multi-line JSX text</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L223">parse.test.ts:223</a></td></tr>
-<tr><td>Join two lines of JSX text with a space</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L224">parse.test.ts:224</a></td></tr>
-<tr><td>Add a comment inside a JSX tag, <code>&lt;a /* why */ b=&quot;1&quot; /&gt;</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L225">parse.test.ts:225</a></td></tr>
-<tr><td>Add a comment after non-ASCII text <code>'żółw'</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L226">parse.test.ts:226</a></td></tr>
-<tr><td>Add <code>/** @type {number} */</code> in a .js file TypeScript does not check</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L227">parse.test.ts:227</a></td></tr>
-<tr><td>Add comments to a .cjs file</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L228">parse.test.ts:228</a></td></tr>
-<tr><td><code>a+b*2</code> to <code>a + b * 2</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L229">parse.test.ts:229</a></td></tr>
-<tr><td><code>'a'</code> to <code>&quot;a&quot;</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L231">parse.test.ts:231</a></td></tr>
-<tr><td><code>b=&quot;x&quot;</code> to <code>b='x'</code> in a JSX attribute</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L232">parse.test.ts:232</a></td></tr>
-<tr><td>Drop semicolons</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L233">parse.test.ts:233</a></td></tr>
-<tr><td>Add trailing commas in objects and arrays</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L234">parse.test.ts:234</a></td></tr>
-<tr><td><code>a &amp;&amp; b || c</code> to <code>(a &amp;&amp; b) || c</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L235">parse.test.ts:235</a></td></tr>
-<tr><td><code>x =&gt; x</code> to <code>(x) =&gt; x</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L236">parse.test.ts:236</a></td></tr>
-<tr><td><code>1000</code> to <code>1_000</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L237">parse.test.ts:237</a></td></tr>
-<tr><td>Split a JSX tag's attributes over several lines</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L238">parse.test.ts:238</a></td></tr>
-<tr><td><code>{ 'a': 1 }</code> to <code>{ a: 1 }</code>, as Prettier's <code>quoteProps</code> does</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L293">parse.test.ts:293</a></td></tr>
-<tr><td><code>{ 1: 'x' }</code> to <code>{ '1': 'x' }</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L294">parse.test.ts:294</a></td></tr>
-<tr><td>Quote a class member name, <code>'m'() {}</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L295">parse.test.ts:295</a></td></tr>
-<tr><td>Quote an interface member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L296">parse.test.ts:296</a></td></tr>
-<tr><td>Quote an enum member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L297">parse.test.ts:297</a></td></tr>
-<tr><td>Quote a key in a destructuring pattern</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L298">parse.test.ts:298</a></td></tr>
-<tr><td>Prettier's leading <code>;</code> before <code>(a || b).c()</code> without semicolons</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L299">parse.test.ts:299</a></td></tr>
-<tr><td>A leading <code>;</code> in a file without imports or exports</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L300">parse.test.ts:300</a></td></tr>
+<tr><td>Add a line comment inside a function</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L231">parse.test.ts:231</a></td></tr>
+<tr><td>Edit a block comment from one line to two</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L232">parse.test.ts:232</a></td></tr>
+<tr><td>Add a trailing <code>// sum</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L233">parse.test.ts:233</a></td></tr>
+<tr><td>Add <code>/* left */</code> between tokens</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L234">parse.test.ts:234</a></td></tr>
+<tr><td>Label an argument, <code>g(/* force */ true)</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L235">parse.test.ts:235</a></td></tr>
+<tr><td>Change spaces inside brackets and after commas</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L236">parse.test.ts:236</a></td></tr>
+<tr><td>Reindent with tabs, double spaces and trailing spaces</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L237">parse.test.ts:237</a></td></tr>
+<tr><td>Add a multi-line doc comment with <code>@deprecated</code> on a class method</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L238">parse.test.ts:238</a></td></tr>
+<tr><td>Add <code>// eslint-disable-next-line no-console</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L239">parse.test.ts:239</a></td></tr>
+<tr><td>Add a <code>{/* note */}</code> line between JSX elements</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L240">parse.test.ts:240</a></td></tr>
+<tr><td>Add <code>{/* note */}</code> after a line of JSX text</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L241">parse.test.ts:241</a></td></tr>
+<tr><td>Reindent multi-line JSX text</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L242">parse.test.ts:242</a></td></tr>
+<tr><td>Join two lines of JSX text with a space</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L243">parse.test.ts:243</a></td></tr>
+<tr><td>Add a comment inside a JSX tag, <code>&lt;a /* why */ b=&quot;1&quot; /&gt;</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L244">parse.test.ts:244</a></td></tr>
+<tr><td>Add a comment after non-ASCII text <code>'żółw'</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L245">parse.test.ts:245</a></td></tr>
+<tr><td>Add <code>/** @type {number} */</code> in a .js file TypeScript does not check</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L246">parse.test.ts:246</a></td></tr>
+<tr><td>Add comments to a .cjs file</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L247">parse.test.ts:247</a></td></tr>
+<tr><td><code>a+b*2</code> to <code>a + b * 2</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L248">parse.test.ts:248</a></td></tr>
+<tr><td><code>'a'</code> to <code>&quot;a&quot;</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L250">parse.test.ts:250</a></td></tr>
+<tr><td><code>b=&quot;x&quot;</code> to <code>b='x'</code> in a JSX attribute</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L251">parse.test.ts:251</a></td></tr>
+<tr><td>Drop semicolons</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L252">parse.test.ts:252</a></td></tr>
+<tr><td>Add trailing commas in objects and arrays</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L253">parse.test.ts:253</a></td></tr>
+<tr><td><code>a &amp;&amp; b || c</code> to <code>(a &amp;&amp; b) || c</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L254">parse.test.ts:254</a></td></tr>
+<tr><td><code>x =&gt; x</code> to <code>(x) =&gt; x</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L255">parse.test.ts:255</a></td></tr>
+<tr><td><code>1000</code> to <code>1_000</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L256">parse.test.ts:256</a></td></tr>
+<tr><td>Split a JSX tag's attributes over several lines</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L257">parse.test.ts:257</a></td></tr>
+<tr><td><code>{ 'a': 1 }</code> to <code>{ a: 1 }</code>, as Prettier's <code>quoteProps</code> does</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L312">parse.test.ts:312</a></td></tr>
+<tr><td><code>{ 1: 'x' }</code> to <code>{ '1': 'x' }</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L313">parse.test.ts:313</a></td></tr>
+<tr><td>Quote a class member name, <code>'m'() {}</code></td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L314">parse.test.ts:314</a></td></tr>
+<tr><td>Quote an interface member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L315">parse.test.ts:315</a></td></tr>
+<tr><td>Quote an enum member name</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L316">parse.test.ts:316</a></td></tr>
+<tr><td>Quote a key in a destructuring pattern</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L317">parse.test.ts:317</a></td></tr>
+<tr><td>Prettier's leading <code>;</code> before <code>(a || b).c()</code> without semicolons</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L318">parse.test.ts:318</a></td></tr>
+<tr><td>A leading <code>;</code> in a file without imports or exports</td><td class="no">unaffected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L319">parse.test.ts:319</a></td></tr>
 </tbody></table></div>
 <p>Counts:</p>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
-<tr><td><code>a + b</code> to <code>a - b</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L245">parse.test.ts:245</a></td></tr>
-<tr><td><code>return a</code> to <code>returna</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L247">parse.test.ts:247</a></td></tr>
-<tr><td>A line break between <code>return</code> and <code>{}</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L248">parse.test.ts:248</a></td></tr>
-<tr><td>A multi-line comment right after <code>return</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L249">parse.test.ts:249</a></td></tr>
-<tr><td><code>'a b'</code> to <code>'a  b'</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L250">parse.test.ts:250</a></td></tr>
-<tr><td>An extra space in a template literal</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L251">parse.test.ts:251</a></td></tr>
-<tr><td>An extra space in a JSX attribute value</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L252">parse.test.ts:252</a></td></tr>
-<tr><td>An extra space inside one line of JSX text</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L253">parse.test.ts:253</a></td></tr>
-<tr><td>Remove <code>{/* note */}</code> between two texts in <code>a{/* note */}b</code>, which joins them</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L254">parse.test.ts:254</a></td></tr>
-<tr><td>Add <code>/* #__PURE__ */</code> before a call</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L255">parse.test.ts:255</a></td></tr>
-<tr><td>Change a <code>webpackChunkName</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L256">parse.test.ts:256</a></td></tr>
-<tr><td>A plain comment in <code>import()</code> becomes <code>/* @vite-ignore */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L257">parse.test.ts:257</a></td></tr>
-<tr><td>Add <code>// @ts-expect-error</code> inside a function</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L258">parse.test.ts:258</a></td></tr>
-<tr><td>Add <code>{/* @ts-expect-error */}</code> in JSX</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L259">parse.test.ts:259</a></td></tr>
-<tr><td>Add a legal comment <code>/*! keep */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L260">parse.test.ts:260</a></td></tr>
-<tr><td>Add <code>/* istanbul ignore next */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L261">parse.test.ts:261</a></td></tr>
-<tr><td>Add <code>// @ts-expect-error untyped</code> above an import</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L262">parse.test.ts:262</a></td></tr>
-<tr><td>Add <code>// @ts-nocheck</code> at the top</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L263">parse.test.ts:263</a></td></tr>
-<tr><td>Add <code>/** @vitest-environment jsdom */</code> at the top</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L264">parse.test.ts:264</a></td></tr>
-<tr><td>Add <code>/** @type {number} */</code> inside a function in a .js file, with <code>checkJs</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L265">parse.test.ts:265</a></td></tr>
-<tr><td>Add <code>/** @type {number} */</code> above a declaration in a .js file, with <code>checkJs</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L266">parse.test.ts:266</a></td></tr>
-<tr><td>Change a JSDoc cast type in a .js file that starts with <code>// @ts-check</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L267">parse.test.ts:267</a></td></tr>
-<tr><td><code>require('a')</code> to <code>require('b')</code> in a .cjs file</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L268">parse.test.ts:268</a></td></tr>
-<tr><td>Add <code>/* #__PURE__ */</code> in a .cjs file</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L269">parse.test.ts:269</a></td></tr>
-<tr><td><code>(a + b) * 2</code> to <code>a + b * 2</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L270">parse.test.ts:270</a></td></tr>
-<tr><td><code>(a?.b).c</code> to <code>a?.b.c</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L271">parse.test.ts:271</a></td></tr>
-<tr><td>Move <code>#__PURE__</code> from <code>a(b())</code> to the inner <code>b()</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L272">parse.test.ts:272</a></td></tr>
-<tr><td>`<code>String.raw</code>\n<code> </code>` to a real newline</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L273">parse.test.ts:273</a></td></tr>
-<tr><td><code>1e999</code>, which is <code>Infinity</code>, to <code>null</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L274">parse.test.ts:274</a></td></tr>
-<tr><td><code>1n</code>, a bigint, to <code>1</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L275">parse.test.ts:275</a></td></tr>
-<tr><td>Add a comment inside a function in a file under <code>node_modules</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L281">parse.test.ts:281</a></td></tr>
-<tr><td><code>{ [a]: 1 }</code> to <code>{ 'a': 1 }</code>, a computed key</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L307">parse.test.ts:307</a></td></tr>
-<tr><td><code>{ 'a-b': 1 }</code> to <code>{ ab: 1 }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L308">parse.test.ts:308</a></td></tr>
-<tr><td><code>{ 1: 'x' }</code> to <code>{ '01': 'x' }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L309">parse.test.ts:309</a></td></tr>
-<tr><td><code>{ __proto__: p }</code> to <code>{ ['__proto__']: p }</code>, which sets an own property</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L310">parse.test.ts:310</a></td></tr>
-<tr><td><code>if (a) g();</code> to <code>if (a); g();</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L311">parse.test.ts:311</a></td></tr>
+<tr><td><code>a + b</code> to <code>a - b</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L264">parse.test.ts:264</a></td></tr>
+<tr><td><code>return a</code> to <code>returna</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L266">parse.test.ts:266</a></td></tr>
+<tr><td>A line break between <code>return</code> and <code>{}</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L267">parse.test.ts:267</a></td></tr>
+<tr><td>A multi-line comment right after <code>return</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L268">parse.test.ts:268</a></td></tr>
+<tr><td><code>'a b'</code> to <code>'a  b'</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L269">parse.test.ts:269</a></td></tr>
+<tr><td>An extra space in a template literal</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L270">parse.test.ts:270</a></td></tr>
+<tr><td>An extra space in a JSX attribute value</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L271">parse.test.ts:271</a></td></tr>
+<tr><td>An extra space inside one line of JSX text</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L272">parse.test.ts:272</a></td></tr>
+<tr><td>Remove <code>{/* note */}</code> between two texts in <code>a{/* note */}b</code>, which joins them</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L273">parse.test.ts:273</a></td></tr>
+<tr><td>Add <code>/* #__PURE__ */</code> before a call</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L274">parse.test.ts:274</a></td></tr>
+<tr><td>Change a <code>webpackChunkName</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L275">parse.test.ts:275</a></td></tr>
+<tr><td>A plain comment in <code>import()</code> becomes <code>/* @vite-ignore */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L276">parse.test.ts:276</a></td></tr>
+<tr><td>Add <code>// @ts-expect-error</code> inside a function</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L277">parse.test.ts:277</a></td></tr>
+<tr><td>Add <code>{/* @ts-expect-error */}</code> in JSX</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L278">parse.test.ts:278</a></td></tr>
+<tr><td>Add a legal comment <code>/*! keep */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L279">parse.test.ts:279</a></td></tr>
+<tr><td>Add <code>/* istanbul ignore next */</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L280">parse.test.ts:280</a></td></tr>
+<tr><td>Add <code>// @ts-expect-error untyped</code> above an import</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L281">parse.test.ts:281</a></td></tr>
+<tr><td>Add <code>// @ts-nocheck</code> at the top</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L282">parse.test.ts:282</a></td></tr>
+<tr><td>Add <code>/** @vitest-environment jsdom */</code> at the top</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L283">parse.test.ts:283</a></td></tr>
+<tr><td>Add <code>/** @type {number} */</code> inside a function in a .js file, with <code>checkJs</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L284">parse.test.ts:284</a></td></tr>
+<tr><td>Add <code>/** @type {number} */</code> above a declaration in a .js file, with <code>checkJs</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L285">parse.test.ts:285</a></td></tr>
+<tr><td>Change a JSDoc cast type in a .js file that starts with <code>// @ts-check</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L286">parse.test.ts:286</a></td></tr>
+<tr><td><code>require('a')</code> to <code>require('b')</code> in a .cjs file</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L287">parse.test.ts:287</a></td></tr>
+<tr><td>Add <code>/* #__PURE__ */</code> in a .cjs file</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L288">parse.test.ts:288</a></td></tr>
+<tr><td><code>(a + b) * 2</code> to <code>a + b * 2</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L289">parse.test.ts:289</a></td></tr>
+<tr><td><code>(a?.b).c</code> to <code>a?.b.c</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L290">parse.test.ts:290</a></td></tr>
+<tr><td>Move <code>#__PURE__</code> from <code>a(b())</code> to the inner <code>b()</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L291">parse.test.ts:291</a></td></tr>
+<tr><td>`<code>String.raw</code>\n<code> </code>` to a real newline</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L292">parse.test.ts:292</a></td></tr>
+<tr><td><code>1e999</code>, which is <code>Infinity</code>, to <code>null</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L293">parse.test.ts:293</a></td></tr>
+<tr><td><code>1n</code>, a bigint, to <code>1</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L294">parse.test.ts:294</a></td></tr>
+<tr><td>Add a comment inside a function in a file under <code>node_modules</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L300">parse.test.ts:300</a></td></tr>
+<tr><td><code>{ [a]: 1 }</code> to <code>{ 'a': 1 }</code>, a computed key</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L326">parse.test.ts:326</a></td></tr>
+<tr><td><code>{ 'a-b': 1 }</code> to <code>{ ab: 1 }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L327">parse.test.ts:327</a></td></tr>
+<tr><td><code>{ 1: 'x' }</code> to <code>{ '01': 'x' }</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L328">parse.test.ts:328</a></td></tr>
+<tr><td><code>{ __proto__: p }</code> to <code>{ ['__proto__']: p }</code>, which sets an own property</td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L329">parse.test.ts:329</a></td></tr>
+<tr><td><code>if (a) g();</code> to <code>if (a); g();</code></td><td class="yes">affected</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/parse.test.ts#L330">parse.test.ts:330</a></td></tr>
 </tbody></table></div>
 </details>
 <p>A build that keeps comments or layout still emits different files after the unaffected edits. See <a href="https://github.com/IShotTheSheriff/byakugan/blob/main/docs/limits.md">limits</a>, &quot;Comments and formatting in build output&quot;.</p>
@@ -2661,7 +2661,7 @@ apps/docs/src/index.ts         app that uses nothing from @acme/ui</pre>
 </section>
 <section class="section area-section" id="git-mode">
 <div class="wrap">
-<div class="section-head"><span class="eyebrow">80 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
+<div class="section-head"><span class="eyebrow">82 cases</span><h2 class="display">Git mode and <em>manifests.</em></h2></div>
 <div class="prose intro">
 <p>How <code>byakugan affected</code> picks the base side, how a saved manifest replaces it, which files <code>--each</code> selects, and what <code>byakugan compare</code> ignores between two builds.</p>
 </div>
@@ -2803,8 +2803,8 @@ byakugan affected --each 'src/**/*.test.ts' --base-manifest out/tests.json --exi
 <tr><td>same</td><td>Manifest saved in <code>behavior</code> mode, run in <code>strict</code></td><td>selects all</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L201">select.test.ts:201</a></td></tr>
 <tr><td>same</td><td>Manifest saved without per-file fingerprints</td><td>selects all</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L209">select.test.ts:209</a></td></tr>
 <tr><td>same</td><td>Edit <code>src/ui/Button.ts</code></td><td>the fingerprint of <code>button.test.ts</code> moves, the other three stay the same</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L215">select.test.ts:215</a></td></tr>
-<tr><td>40 modules import each other in a ring, <code>ring.test.ts</code> imports the ring, <code>up.test.ts</code> imports <code>up.ts</code>, which imports the ring, <code>leaf.test.ts</code> imports <code>leaf.ts</code>, which one ring module imports</td><td>Edit a ring module</td><td>selects <code>ring.test.ts</code> and <code>up.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L409">select.test.ts:409</a></td></tr>
-<tr><td>same</td><td>Edit <code>leaf.ts</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L414">select.test.ts:414</a></td></tr>
+<tr><td>40 modules import each other in a ring, <code>ring.test.ts</code> imports the ring, <code>up.test.ts</code> imports <code>up.ts</code>, which imports the ring, <code>leaf.test.ts</code> imports <code>leaf.ts</code>, which one ring module imports</td><td>Edit a ring module</td><td>selects <code>ring.test.ts</code> and <code>up.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L433">select.test.ts:433</a></td></tr>
+<tr><td>same</td><td>Edit <code>leaf.ts</code></td><td>selects all three</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L438">select.test.ts:438</a></td></tr>
 <tr><td>CLI, <code>src/math.ts</code> exports <code>add</code> and <code>sub</code>, one test file for each</td><td>No change</td><td>prints nothing</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/cli.test.ts#L213">cli.test.ts:213</a></td></tr>
 <tr><td>same</td><td>Replace <code>src/sub.test.ts</code> with <code>console.log(1);</code></td><td>prints only <code>src/sub.test.ts</code>, exit code 1</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/cli.test.ts#L213">cli.test.ts:213</a></td></tr>
 <tr><td>same</td><td>The manifest came from <code>hash</code> without <code>--each</code></td><td>exit code 2, error <code>has no per-file fingerprints</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/cli.test.ts#L225">cli.test.ts:225</a></td></tr>
@@ -2834,6 +2834,15 @@ export const load = (l: string) =&gt; import(`../locales/${l}.json`);
 <tr><td>Edit <code>src/other/data.json</code>, which the pattern does not match</td><td>selects none</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L322">select.test.ts:322</a></td></tr>
 <tr><td>Edit <code>src/locales/en.json</code>, against a manifest</td><td>the fingerprints of <code>x</code>, <code>y</code> and <code>z</code> move, <code>plain</code> stays the same</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L326">select.test.ts:326</a></td></tr>
 </tbody></table></div>
+<p>A test can load its file with a cache-busting query, to get a fresh copy of the module. Neither the query nor a cast hides the file.</p>
+<pre class="code">// src/cast.test.ts
+const m = await import('./math?real' as string);
+// src/time.test.ts
+const m = await import(`./math?t=${Date.now()}`);</pre>
+<div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
+<tr><td>Edit <code>add</code> in <code>src/math.ts</code></td><td>selects <code>cast</code> and <code>time</code>, and <code>add.test.ts</code>, which imports <code>add</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L343">select.test.ts:343</a></td></tr>
+<tr><td>Edit <code>src/ui/Card.ts</code>, which neither imports</td><td>selects <code>src/card.test.ts</code> only</td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L348">select.test.ts:348</a></td></tr>
+</tbody></table></div>
 <p>A change can reach test files by different routes. Each test that would be affected on its own is selected, not only the one on the first route found.</p>
 <pre class="code">// src/utils.ts
 export * from './rate';
@@ -2842,9 +2851,9 @@ export { Badge as default } from './label'; // label.ts logs when it loads
 // old.test.ts uses u.oldRate and whole.test.ts the whole namespace of './utils',
 // label.test.ts imports { Badge } from './label', uses-entry.test.ts imports { load } from './entry.test'</pre>
 <div class="scroll"><table class="table"><thead><tr><th>Change</th><th>Result</th><th>Test</th></tr></thead><tbody>
-<tr><td><code>export const rate</code> in <code>rate.ts</code> loses <code>export</code></td><td>selects <code>price.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>old.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L364">select.test.ts:364</a></td></tr>
-<tr><td><code>export const load</code> in <code>entry.test.ts</code> loses <code>export</code></td><td>selects <code>entry.test.ts</code> and <code>uses-entry.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L369">select.test.ts:369</a></td></tr>
-<tr><td><code>utils.ts</code> drops the re-export of <code>label.ts</code>, which still loads through <code>label.test.ts</code></td><td>selects <code>old.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>label.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L374">select.test.ts:374</a></td></tr>
+<tr><td><code>export const rate</code> in <code>rate.ts</code> loses <code>export</code></td><td>selects <code>price.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>old.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L388">select.test.ts:388</a></td></tr>
+<tr><td><code>export const load</code> in <code>entry.test.ts</code> loses <code>export</code></td><td>selects <code>entry.test.ts</code> and <code>uses-entry.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L393">select.test.ts:393</a></td></tr>
+<tr><td><code>utils.ts</code> drops the re-export of <code>label.ts</code>, which still loads through <code>label.test.ts</code></td><td>selects <code>old.test.ts</code>, <code>rate.test.ts</code> and <code>whole.test.ts</code>, not <code>label.test.ts</code></td><td class="ref"><a class="ref" href="https://github.com/IShotTheSheriff/byakugan/blob/main/test/select.test.ts#L398">select.test.ts:398</a></td></tr>
 </tbody></table></div>
 </article>
 <article class="panel topic">
@@ -2933,7 +2942,7 @@ trace</pre>
       for (const d of t.querySelectorAll('details.more')) d.open = terms.length > 0 && d.querySelector('tbody tr:not([hidden])') !== null;
     }
     for (const s of sections) s.hidden = s.querySelectorAll('.topic:not([hidden])').length === 0;
-    count.textContent = terms.length ? shown + ' of 962 cases' : '962 cases';
+    count.textContent = terms.length ? shown + ' of 964 cases' : '964 cases';
   };
   q.addEventListener('input', run);
   if (q.value) run();
