@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { analyze } from '../src/index.ts';
+import './temp.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 

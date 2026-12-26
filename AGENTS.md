@@ -230,7 +230,9 @@ Releases go through a `v*` tag; README.md, Releasing, has the steps.
 
 Tests copy a fixture to a temp dir (`fixture()` in `test/helpers.ts`), or build
 one from a file map (`app(files, { repo: true })`, `pkg()`), edit it,
-and compare fingerprints or `affected` results. `test/tailwind.test.ts` links
+and compare fingerprints or `affected` results. `test/temp.ts` removes those dirs
+when the file ends; import it in a test file that uses `tmpdir()` without
+`test/helpers.ts`. `test/tailwind.test.ts` links
 the real `tailwindcss` (v4) and `tailwindcss3` devDependencies into its
 fixtures. Every precision claim has a
 paired test that fails if the tool gets too coarse and one that fails if it
