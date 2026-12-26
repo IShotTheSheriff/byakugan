@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fetchRun, listRuns, parseRunTarget, RUN_META, RUN_VERDICTS, RUNS_DIR, type Gh } from '../src/runs.ts';
 import { viewServer } from '../src/view.ts';
+import './temp.ts';
 
 const EXPLAIN = JSON.stringify({ version: 1, app: 'apps/web', files: [], nodes: [], roots: [], edges: [], fragments: [], warnings: [] });
 const HIT = JSON.stringify({ ...JSON.parse(EXPLAIN), affected: { affected: true, reasons: [{ kind: 'source', key: 'a.ts', detail: 'x', chain: [] }], ignored: [] } });
